@@ -171,6 +171,8 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 .danger{color:var(--red)!important;border-color:color-mix(in srgb,var(--red) 55%,transparent)!important}
 .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--card);color:var(--mute)}
 .mt{margin-top:16px}
+.grp{margin-top:18px;padding:14px;border:2px solid var(--line);border-radius:18px}.grp .gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px;font-weight:700;width:100%}.grp .list{margin-bottom:10px}.grp .seg{margin-bottom:10px}
+button.q{width:100%;text-align:left;flex-wrap:wrap}.q .gl{flex-basis:100%;text-align:center;font-size:12px;color:var(--mute);margin:-2px 0 -6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -222,8 +224,8 @@ function payload(key){
     const res=ev.result||{};
     const R={a:'Bleu',b:'Rouge',nul:'Nul'};
     return ['superfight',{id,date:ev.date,discipline:ev.discipline,format:FORMATS[ev.format].t,statut:ev.status==='done'?'Terminé':'En cours',nb_eleves:ev.players.length,
-      equipe_gagnante:res.team?(res.team==='B'?'Bleus':res.team==='R'?'Rouges':'Égalité'):'',vainqueur:res.champion?nm(res.champion):'',
-      combats:ev.fights.filter(f=>f.res).map(f=>({etape:label(ev,f),bleu:nm(f.a),rouge:nm(f.b),resultat:f.res==='nul'?'Nul'+(f.adv?' ('+nm(f.adv)+' passe)':''):'Victoire '+(f.res==='a'?nm(f.a):nm(f.b))})),donnees:d}];
+      equipe_gagnante:res.team?(res.team==='B'?'Bleus':res.team==='R'?'Rouges':'Égalité'):'',vainqueur:res.champion?nm(res.champion):res.groups?res.groups.filter(g=>g.winner&&g.size>=3).map(g=>g.name+' : '+nm(g.winner)).join(', '):'',
+      combats:ev.fights.filter(f=>f.res).map(f=>({etape:label(ev,f),bleu:nm(f.a),rouge:nm(f.b),resultat:f.res==='nul'?'Nul'+(f.adv?' ('+nm(f.adv)+' passe)':''):'Victoire '+(f.res==='a'?nm(f.a):nm(f.b))+(f.how?' ('+f.how+')':'')})),donnees:d}];
   }
   return ['reglages',{valeur:S.settings}];
 }
@@ -269,7 +271,7 @@ async function connect(){
       try{localStorage.setItem(LSF,'1')}catch(e){}
     }
     S.students=students;S.events=events;
-    if(j.settings&&!dirty['config/main'])S.settings=Object.assign(clone(DEF_SET),j.settings);
+    if(j.settings&&!dirty['config/main']){S.settings=Object.assign(clone(DEF_SET),j.settings);if(migrate())save('config','main')}
     keepDirty();cache();setSync(true);render();
     flush();
   }catch(e){setSync(false)}
@@ -282,10 +284,19 @@ const FORMATS={
   equipes:{t:'Bleus contre Rouges',d:'Gagnants contre gagnants, perdants contre perdants',min:4,team:true},
   dernier:{t:'Dernier debout',d:'Le gagnant reste, l’équipe sans combattant a perdu',min:4,team:true},
   tableau:{t:'Tableau',d:'Élimination directe jusqu’à la finale',min:3},
-  poule:{t:'Poule',d:'Chacun affronte plusieurs adversaires, classement aux points',min:2}
+  poule:{t:'Poule',d:'Chacun affronte plusieurs adversaires, classement aux points',min:2},
+  groupes:{t:'Groupes',d:'Tu composes les groupes, l’ordre des combats est tiré au sort',min:2}
 };
-function suggest(n){if(n<=3)return 'poule';if(n===4)return 'poule';return 'equipes'}
+function suggest(n,d){if(d&&discSet(d).noDraw)return 'groupes';if(n<=3)return 'poule';if(n===4)return 'poule';return 'equipes'}
 const isTeam=ev=>!!ev.teams;
+const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
+function migrate(){
+  const st=S.settings;if(st.mma)return false;
+  st.disc=st.disc||{};
+  if(!st.disciplines.includes('MMA')){st.disciplines.push('MMA');st.disciplines.sort((a,b)=>a.localeCompare(b,'fr'))}
+  st.disc.MMA=st.disc.MMA||{methods:['KO','TKO','Soumission','Décision'],noDraw:true};
+  st.mma=1;return true;
+}
 const pts=(ev,r)=>r==='w'?2:r==='d'?ev.opts.drawPts:0;
 function recs(ev){
   const r={};ev.players.forEach(p=>r[p]={f:0,w:0,l:0,d:0,p:0});
@@ -403,6 +414,67 @@ function genDernier(ev,round){
   if(s.bi<ev.order.B.length&&s.ri<ev.order.R.length)return [{id:uid(),round,stage:'',a:ev.order.B[s.bi],b:ev.order.R[s.ri],res:null,adv:null}];
   return [];
 }
+// Groupes : ordre aléatoire avec repos entre deux combats d'un même élève
+function orderFights(prev,list){
+  let best=null,bs=null;
+  for(let t=0;t<200;t++){
+    const rem=shuffle(list),seq=[],last={};let conf=0,rest=0,idx=prev.length;
+    prev.forEach((f,i)=>{last[f.a]=i;last[f.b]=i});
+    while(rem.length){
+      let bi=0,bk=null;
+      rem.forEach((f,j)=>{const g=Math.min(idx-(last[f.a]??-99),idx-(last[f.b]??-99));const k=[g<=1?1:0,-Math.min(g,4)];if(!bk||k[0]<bk[0]||(k[0]===bk[0]&&k[1]<bk[1])){bk=k;bi=j}});
+      const f=rem.splice(bi,1)[0];conf+=bk[0];rest+=bk[1];last[f.a]=idx;last[f.b]=idx;idx++;seq.push(f);
+    }
+    if(!bs||conf<bs[0]||(conf===bs[0]&&rest<bs[1])){bs=[conf,rest];best=seq}
+    if(bs[0]===0&&t>30)break;
+  }
+  return best||[];
+}
+function ggRound(ev,i,g,round){
+  const r=recs(ev),gf=ev.fights.filter(f=>f.g===i);
+  const sat=p=>round>1&&!gf.some(f=>f.round===round-1&&(f.a===p||f.b===p));
+  const list=shuffle(g.members);
+  if(round>1)list.sort((x,y)=>(sat(y)-sat(x))||r[y].p-r[x].p);
+  const used=new Set(),out=[];
+  for(const p of list){
+    if(used.has(p))continue;
+    const c=list.filter(q=>q!==p&&!used.has(q)&&!played(ev,p,q)).map(q=>({q,k:[round>1?Math.abs(r[q].p-r[p].p):0,ev.teams&&ev.teams[q]===ev.teams[p]?1:0,Math.random()]}))
+      .sort((u,v)=>{for(let j=0;j<3;j++)if(u.k[j]!==v.k[j])return u.k[j]-v.k[j];return 0});
+    if(!c.length)continue;
+    used.add(p);used.add(c[0].q);out.push(mk(ev,p,c[0].q,round));
+  }
+  return out;
+}
+function advGroupes(ev){
+  const add=[];
+  ev.groups.forEach((g,i)=>{
+    const m=g.members;if(m.length<2||g.over)return;
+    const gf=ev.fights.filter(f=>f.g===i);
+    let nf=[];
+    if(!gf.length){
+      if(g.mode==='gg'&&m.length>=4)nf=ggRound(ev,i,g,1);
+      else for(let x=0;x<m.length;x++)for(let y=x+1;y<m.length;y++)nf.push(mk(ev,m[x],m[y],1));
+    }else if(g.mode==='gg'&&m.length>=4&&gf.every(f=>f.res)){
+      const rd=Math.max(...gf.map(f=>f.round));
+      if(rd<(ev.opts.max||3))nf=ggRound(ev,i,g,rd+1);
+    }
+    if(gf.length&&!nf.length&&gf.every(f=>f.res))g.over=1;
+    nf.forEach(f=>{f.g=i;f.isNew=1});add.push(...nf);
+  });
+  if(add.length){
+    const done=ev.fights.filter(f=>f.res),pend=ev.fights.filter(f=>!f.res);
+    ev.fights=done.concat(pend,orderFights(done.concat(pend),add));
+  }
+}
+function h2h(ev,x,y){const f=ev.fights.find(f=>f.res&&f.res!=='nul'&&((f.a===x&&f.b===y)||(f.a===y&&f.b===x)));return f?((f.res==='a'?f.a:f.b)===x?-1:1):0}
+function groupRank(ev,list){const r=recs(ev);return list.slice().sort((x,y)=>r[y].p-r[x].p||r[y].w-r[x].w||r[x].l-r[y].l||h2h(ev,x,y)||byName(x,y))}
+function groupTop(ev,list){
+  const r=recs(ev),rk=groupRank(ev,list),t=rk[0];
+  const tied=rk.filter(p=>r[p].p===r[t].p&&r[p].w===r[t].w&&r[p].l===r[t].l);
+  if(tied.length===1)return {winner:t,tied:[]};
+  if(tied.length===2&&h2h(ev,tied[0],tied[1])===-1)return {winner:tied[0],tied:[]};
+  return {winner:null,tied};
+}
 function ranking(ev){
   const r=recs(ev);
   return shuffle(ev.players).sort((x,y)=>r[y].p-r[x].p||r[y].w-r[x].w||r[x].l-r[y].l);
@@ -414,6 +486,7 @@ function teamWinner(ev){
   const s=teamScore(ev);return s.B>s.R?'B':s.R>s.B?'R':'=';
 }
 function advance(ev){
+  if(ev.format==='groupes'&&!ev.fights.some(f=>f.stage==='decisif')){advGroupes(ev);if(ev.fights.some(f=>!f.res))return;return endOrDecisif(ev)}
   if(ev.fights.some(f=>!f.res))return;
   if(ev.fights.some(f=>f.stage==='decisif')){
     if(teamWinner(ev)!=='=')return finish(ev);
@@ -438,6 +511,7 @@ function finish(ev){
   const res={};
   if(isTeam(ev))res.team=teamWinner(ev);
   if(ev.format==='tableau')res.champion=ev.br?.champion||null;
+  else if(ev.format==='groupes')res.groups=ev.groups.filter(g=>g.members.length>=2).map(g=>Object.assign({name:g.name,size:g.members.length},ev.fights.some(f=>f.res&&g.members.includes(f.a))?groupTop(ev,g.members):{winner:null,tied:[]}));
   else if(ev.format==='poule'){const f=ev.fights.find(x=>x.stage==='finale'&&x.res&&x.res!=='nul');res.champion=f?(f.res==='a'?f.a:f.b):(ev.fights.length?ranking(ev)[0]:null)}
   ev.result=res;
 }
@@ -459,7 +533,7 @@ function render(){
   renderTabs();
   const app=$('#app');
   let h='';
-  if(view.tab==='event'){const ev=live();h=ev?liveView(ev):view.sub==='present'?presentView():view.sub==='pick'?pickView():view.sub==='pins'&&view.setup?pinsView():view.sub==='teams'&&view.pending?teamsView(view.pending):setupView()}
+  if(view.tab==='event'){const ev=live();h=ev?liveView(ev):view.sub==='present'?presentView():view.sub==='pick'?pickView():view.sub==='pins'&&view.setup?pinsView():view.sub==='teams'&&view.pending?teamsView(view.pending):view.sub==='groups'&&view.pending?groupsView(view.pending):view.sub==='gpick'&&view.pending?gpickView(view.pending):setupView()}
   else if(view.tab==='students')h=view.student?studentView(view.student):studentsView();
   else h=view.detail?detailView(S.events[view.detail]):historyView();
   app.innerHTML=h;
@@ -469,13 +543,14 @@ function render(){
 function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v4.svg" alt="">'}<h1 style="${back?'font-size:24px;flex:1':''}">${esc(title)}</h1><span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span></header>`}
 
 // Préparation
+function discOpts(d){const L=S.settings.lastBy&&S.settings.lastBy[d];if(L)return Object.assign(clone(DEF_SET.last.opts),clone(L));const o=Object.assign(clone(DEF_SET.last.opts),clone(S.settings.last.opts));if(discSet(d).noDraw)o.teams=0;return o}
 function setup(){
-  if(!view.setup){const l=S.settings.last;view.setup={discipline:l.discipline,format:null,opts:clone(l.opts),present:[],pins:{}}}
+  if(!view.setup){const l=S.settings.last;view.setup={discipline:l.discipline,format:null,opts:discOpts(l.discipline),present:[],pins:{}}}
   return view.setup;
 }
 function setupView(){
   const st=setup(),n=st.present.length;
-  const sugg=suggest(n);
+  const sugg=suggest(n,st.discipline);
   const fmt=st.format||(n?sugg:S.settings.last.format);
   const F=FORMATS[fmt],o=st.opts,team=F.team||(o.teams&&n>=4);
   const ids=Object.keys(S.students).sort(byName);
@@ -486,13 +561,13 @@ function setupView(){
   h+=`<h2>Format</h2><div class="formats">${Object.entries(FORMATS).map(([k,f])=>`<button class="fmt ${fmt===k?'on':''}" data-act="fmt" data-v="${k}" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
   h+=`<h2>Réglages</h2><div>`;
   if(!F.team)h+=opt('Bleus contre Rouges',sw('teams',o.teams));
-  if(fmt==='equipes'||fmt==='poule')h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
+  if(fmt==='equipes'||fmt==='poule'||fmt==='groupes')h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
   if(fmt==='tableau'){h+=`<div class="opt col"><label>Match nul dans le tableau</label>${seg('drawRule',[['aucun','Aucun ne passe'],['tirage','Tirage au sort']],o.drawRule,'big')}</div>`;h+=opt('Repêchage',sw('repechage',o.repechage));h+=opt('Petite finale',sw('petiteFinale',o.petiteFinale))}
   if(fmt==='poule'&&n>=5)h+=opt('Finale des deux premiers',sw('finale',o.finale));
   if(fmt==='dernier')h+=opt('Victoires d’affilée maximum',`<input class="num" type="number" inputmode="numeric" min="0" placeholder="Sans" data-num="limit" value="${o.limit||''}">`);
   if(team&&fmt!=='tableau')h+=`<div class="opt col"><label>Égalité entre équipes</label>${seg('tie',[['egalite','Acceptée'],['decisif','Combat décisif']],o.tie,'big')}</div>`;
-  if(fmt!=='dernier')h+=`<div class="opt col"><label>Un match nul rapporte</label>${seg('drawPts',[[1,'1 point'],[0,'0 point']],o.drawPts,'big')}</div>`;
-  h+=`</div><div class="cta"><button class="btn wide fight" data-act="start" ${n<2||n<F.min?'disabled':''}>${team?'Composer les équipes':'Tirage au sort'}</button></div>`;
+  if(fmt!=='dernier'&&!discSet(st.discipline).noDraw)h+=`<div class="opt col"><label>Un match nul rapporte</label>${seg('drawPts',[[1,'1 point'],[0,'0 point']],o.drawPts,'big')}</div>`;
+  h+=`</div><div class="cta"><button class="btn wide fight" data-act="start" ${n<2||n<F.min?'disabled':''}>${team?'Composer les équipes':fmt==='groupes'?'Composer les groupes':'Tirage au sort'}</button></div>`;
   return h;
 }
 const opt=(l,c)=>`<div class="opt"><label>${l}</label>${c}</div>`;
@@ -534,6 +609,7 @@ function teamsView(ev){
 // En direct
 function label(ev,f){
   if(f.stage==='decisif')return 'Combat décisif';
+  if(ev.format==='groupes'&&f.g!=null){const g=ev.groups[f.g];const many=ev.groups.length>1;return (many?g.name:'')+(g.mode==='gg'&&g.members.length>=4?(many?' · ':'')+'Tour '+f.round:'')}
   if(f.stage==='finale')return 'Finale';
   if(f.stage==='pf')return 'Petite finale';
   if(f.stage==='rep')return 'Repêchage';
@@ -556,25 +632,31 @@ function liveView(ev){
   const cur=pend[0];
   if(cur){
     const rb=recs(ev);
-    const tag=p=>ev.format==='dernier'?'':`<small>${rb[p]?rb[p].w+' V · '+rb[p].l+' D · '+rb[p].d+' N':''}</small>`;
+    const tag=p=>ev.format==='dernier'?'':`<small>${rb[p]?rb[p].w+' V · '+rb[p].l+' D'+(ev.noDraw?'':' · '+rb[p].d+' N'):''}</small>`;
     h+=`<div class="bout"><div class="lab"><span>${label(ev,cur)}</span></div>
     <div class="corners"><button class="corner B" data-act="res" data-v="a">${esc(nm(cur.a))}${tag(cur.a)}</button><span class="vs">VS</span><button class="corner R" data-act="res" data-v="b">${esc(nm(cur.b))}${tag(cur.b)}</button></div>
-    <button class="nul" data-act="res" data-v="nul">Match nul</button></div>`;
+    ${ev.noDraw?'':'<button class="nul" data-act="res" data-v="nul">Match nul</button>'}</div>`;
   }
   if(ev.format==='tableau'&&ev.br){const r=curRound(ev),by=ev.br.bye[r];if(by)h+=`<p class="sub">Qualifié d’office ce tour : ${esc(nm(by))}</p>`}
-  if(pend.length>1)h+=`<h2>À suivre</h2><div class="list">${pend.slice(1).map((f,i)=>`<div class="q ${f.isNew?'new':''}" style="animation-delay:${i*.18}s"><span class="n">${i+2}</span><span class="a">${esc(nm(f.a))}</span><span class="x">${f.stage?esc(label(ev,f)).replace('finale','fin.'):'VS'}</span><span class="b">${esc(nm(f.b))}</span></div>`).join('')}</div>`;
+  if(pend.length>1)h+=`<h2>À suivre</h2><div class="list">${pend.slice(1).map((f,i)=>`<button class="q ${f.isNew?'new':''}" style="animation-delay:${i*.18}s" data-act="qmenu" data-id="${f.id}">${ev.format==='groupes'&&!f.stage&&label(ev,f)?`<span class="gl">${esc(label(ev,f))}</span>`:''}<span class="n">${i+2}</span><span class="a">${esc(nm(f.a))}</span><span class="x">${f.stage?esc(label(ev,f)).replace('finale','fin.'):'VS'}</span><span class="b">${esc(nm(f.b))}</span></button>`).join('')}</div>`;
   if(ev.format==='poule'){h+=`<h2>Classement</h2>`+rankTable(ev)}
+  if(ev.format==='groupes')h+=groupTables(ev);
   const done=ev.fights.filter(f=>f.res);
   if(done.length)h+=`<h2>Résultats</h2>`+resultsList(ev,done.slice().reverse());
   h+=`<div class="actions">${undo.length?'<button class="btn ghost" data-act="undo">Annuler le dernier résultat</button>':''}<button class="btn ghost" data-act="end">Terminer</button></div>`;
   return h;
 }
 function resultsList(ev,arr){
-  return `<div class="list">${arr.map(f=>`<div class="q"><span class="n"></span><span class="a ${f.res==='a'?'w':f.res==='b'?'l':''}">${esc(nm(f.a))}</span><span class="x">${f.res==='nul'?'Nul':esc(f.stage?label(ev,f):'')}</span><span class="b ${f.res==='b'?'w':f.res==='a'?'l':''}">${esc(nm(f.b))}</span></div>${f.res==='nul'&&f.adv?`<div class="q" style="border-top:0;padding-top:0"><span class="n"></span><span class="sub" style="flex:1;text-align:center">Tirage : ${esc(nm(f.adv))} passe</span></div>`:''}`).join('')}</div>`;
+  return `<div class="list">${arr.map(f=>`<div class="q"><span class="n"></span><span class="a ${f.res==='a'?'w':f.res==='b'?'l':''}">${esc(nm(f.a))}</span><span class="x">${f.res==='nul'?'Nul':f.how?esc(f.how):esc(f.stage||ev.format==='groupes'?label(ev,f):'')}</span><span class="b ${f.res==='b'?'w':f.res==='a'?'l':''}">${esc(nm(f.b))}</span></div>${f.res==='nul'&&f.adv?`<div class="q" style="border-top:0;padding-top:0"><span class="n"></span><span class="sub" style="flex:1;text-align:center">Tirage : ${esc(nm(f.adv))} passe</span></div>`:''}`).join('')}</div>`;
 }
-function rankTable(ev){
-  const r=recs(ev),rk=ev.players.slice().sort((x,y)=>r[y].p-r[x].p||r[y].w-r[x].w||r[x].l-r[y].l||byName(x,y));
-  return `<table><thead><tr><th>#</th><th>Élève</th><th>V</th><th>N</th><th>D</th><th>Pts</th></tr></thead><tbody>${rk.map((p,i)=>`<tr><td>${i+1}</td><td class="${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</td><td>${r[p].w}</td><td>${r[p].d}</td><td>${r[p].l}</td><td><b>${r[p].p}</b></td></tr>`).join('')}</tbody></table>`;
+function groupTables(ev){return ev.groups.filter(g=>g.members.length>=3).map(g=>`<h2>${ev.groups.length>1?esc(g.name):'Classement'}</h2>`+rankTable(ev,g.members)).join('')}
+function rankTable(ev,list){
+  const r=recs(ev);
+  return rankRows(ev,list?groupRank(ev,list):ev.players.slice().sort((x,y)=>r[y].p-r[x].p||r[y].w-r[x].w||r[x].l-r[y].l||byName(x,y)));
+}
+function rankRows(ev,rk){
+  const r=recs(ev),N=!ev.noDraw;
+  return `<table><thead><tr><th>#</th><th>Élève</th><th>V</th>${N?'<th>N</th>':''}<th>D</th><th>Pts</th></tr></thead><tbody>${rk.map((p,i)=>`<tr><td>${i+1}</td><td class="${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</td><td>${r[p].w}</td>${N?`<td>${r[p].d}</td>`:''}<td>${r[p].l}</td><td><b>${r[p].p}</b></td></tr>`).join('')}</tbody></table>`;
 }
 function summary(ev){
   let h='';const res=ev.result||{};
@@ -586,19 +668,62 @@ function summary(ev){
   if(res.champion)h+=`<div class="win E"><small>${ev.format==='tableau'?'Vainqueur du tableau':'Vainqueur'}</small><b>${esc(nm(res.champion))}</b></div>`;
   else if(ev.format==='tableau'&&!res.team)h+=`<div class="win E"><small>Résultat</small><b>Pas de vainqueur</b></div>`;
   if(ev.format==='dernier'){const s=dState(ev);const b=Object.entries(s.best).sort((x,y)=>y[1]-x[1])[0];if(b)h+=`<p class="sub" style="text-align:center">Meilleure série : ${esc(nm(b[0]))}, ${b[1]} victoire${b[1]>1?'s':''} d’affilée</p>`}
-  h+=`<h2>Classement</h2>`+rankTable(ev);
+  if(res.groups)h+=res.groups.filter(g=>g.size>=3&&(g.winner||(g.tied||[]).length)).map(g=>`<div class="win E"><small>${res.groups.length>1?esc(g.name):g.winner?'Vainqueur':'Résultat'}</small><b>${g.winner?esc(nm(g.winner)):'Égalité'}</b>${g.winner?'':`<small>${esc(g.tied.map(nm).join(', '))}</small>`}</div>`).join('');
+  h+=ev.format==='groupes'?groupTables(ev):`<h2>Classement</h2>`+rankTable(ev);
   if(ev.fights.length)h+=`<h2>Combats</h2>`+resultsList(ev,ev.fights);
   return h;
 }
 
+function groupsView(ev){
+  const inG=new Set(ev.groups.flatMap(g=>g.members)),free=ev.players.filter(p=>!inG.has(p)).sort(byName);
+  let h=top('Groupes','cancelGroups');
+  if(free.length)h+=`<p class="sub">Sans groupe : ${esc(free.map(nm).join(', '))}</p>`;
+  h+=ev.groups.map((g,i)=>`<div class="grp"><button class="gh" data-lp="group" data-g="${i}"><span>${esc(g.name)}</span><span class="sub">${g.members.length}</span></button>
+    ${g.members.length?`<div class="list">${g.members.map(p=>`<div class="swr" data-sw="gmember" data-g="${i}" data-id="${p}"><div class="row"><span class="grow ${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</span></div></div>`).join('')}</div>`:''}
+    ${g.members.length>=4?`<div class="seg big">${[['tous','Tous contre tous'],['gg','Gagnants contre gagnants']].map(([x,l])=>`<button class="${g.mode===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
+    ${free.length?`<button class="btn ghost wide" data-act="gAdd" data-g="${i}">Ajouter</button>`:''}</div>`).join('');
+  const ok=ev.groups.some(g=>g.members.length>=2)&&!ev.groups.some(g=>g.members.length===1);
+  h+=`<div class="actions"><button class="btn ghost wide" data-act="gNew">Nouveau groupe</button></div>
+  <div class="cta"><button class="btn wide fight" data-act="gLaunch" ${ok?'':'disabled'}>Lancer les combats</button></div>`;
+  return h;
+}
+function gpickView(ev){
+  const inG=new Set(ev.groups.flatMap(g=>g.members)),sel=view.picked||[],ids=ev.players.filter(p=>!inG.has(p)).sort(byName),k=sel.length;
+  let h=top(ev.groups[view.gi].name,'closeGpick');
+  h+=`<div class="list" id="pk">${ids.map(id=>`<button class="row ${sel.includes(id)?'on':''}" data-act="pickToggle" data-id="${id}"><span class="box"></span><span class="grow">${esc(nm(id))}</span></button>`).join('')}</div>
+  <div class="cta"><button class="btn wide" data-act="gpickDone" ${k?'':'disabled'}>${k?`Ajouter ${k} élève${k>1?'s':''}`:'Ajouter'}</button></div>`;
+  return h;
+}
+function openGroups(ev){
+  ev.groups=ev.groups||[{name:'Groupe 1',members:[],mode:'tous'}];
+  view.pending=ev;view.sub='groups';view.gi=0;view.picked=[];
+  if(!ev.groups[0].members.length&&ev.groups.length===1){view.sub='gpick'}
+  render();window.scrollTo(0,0);
+}
+function groupMenu(i){
+  const ev=view.pending,g=ev.groups[i];
+  sheet(g.name,'',[{l:'Renommer',f:()=>askText('Renommer',g.name,v=>{g.name=v;render()})},
+    {l:'Supprimer',danger:true,f:()=>{ev.groups.splice(i,1);if(!ev.groups.length)ev.groups.push({name:'Groupe 1',members:[],mode:'tous'});render()}}]);
+}
+function moveFight(id,where){
+  const ev=live();const done=ev.fights.filter(f=>f.res),pend=ev.fights.filter(f=>!f.res);
+  const i=pend.findIndex(f=>f.id===id);if(i<0)return;
+  undo.push(JSON.stringify(ev));
+  const [f]=pend.splice(i,1);
+  if(where==='now')pend.unshift(f);else if(where==='next')pend.splice(1,0,f);else pend.push(f);
+  ev.fights=done.concat(pend);save('events',ev.id);render();
+}
+
 // Élèves
 function stats(id){
-  const s={ev:0,f:0,w:0,l:0,d:0,te:0,tw:0,titles:0,streak:0};
+  const s={ev:0,f:0,w:0,l:0,d:0,te:0,tw:0,titles:0,streak:0,how:{}};
   Object.values(S.events).forEach(ev=>{
     if(!ev.players.includes(id))return;s.ev++;
     const r=recs(ev)[id];s.f+=r.f;s.w+=r.w;s.l+=r.l;s.d+=r.d;
     if(ev.status==='done'&&ev.teams&&ev.result?.team){s.te++;if(ev.result.team===ev.teams[id])s.tw++}
     if(ev.result?.champion===id)s.titles++;
+    (ev.result?.groups||[]).forEach(g=>{if(g.winner===id&&g.size>=3)s.titles++});
+    ev.fights.forEach(f=>{if(f.how&&f.res&&f.res!=='nul'&&(f.res==='a'?f.a:f.b)===id)s.how[f.how]=(s.how[f.how]||0)+1});
     if(ev.format==='dernier'&&ev.order)s.streak=Math.max(s.streak,dState(ev).best[id]||0);
   });
   return s;
@@ -615,7 +740,7 @@ function studentView(id){
   const s=stats(id);
   let h=top(nm(id),'backStudents');
   const pct=s.f?Math.round(s.w/s.f*100)+' %':'–';
-  h+=`<div class="stats">${[[s.ev,'Superfights'],[s.f,'Combats'],[pct,'Victoires'],[s.w,'Victoires'],[s.d,'Nuls'],[s.l,'Défaites'],[s.te?s.tw+'/'+s.te:'–','Équipe gagnante'],[s.titles,'Titres'],[s.streak||'–','Meilleure série']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  h+=`<div class="stats">${[[s.ev,'Superfights'],[s.f,'Combats'],[pct,'Victoires'],[s.w,'Victoires'],[s.d,'Nuls'],[s.l,'Défaites'],[s.te?s.tw+'/'+s.te:'–','Équipe gagnante'],[s.titles,'Titres'],[s.streak||'–','Meilleure série'],...Object.entries(s.how).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[v,k])].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
   const evs=Object.values(S.events).filter(e=>e.players.includes(id)).sort((a,b)=>b.created-a.created);
   if(evs.length)h+=`<h2>Superfights</h2><div class="list">${evs.map(e=>{const r=recs(e)[id];const t=e.teams?.[id];return `<button class="row" data-act="openEvent" data-id="${e.id}"><span class="grow">${esc(e.discipline)} <span class="sub">${esc(fmtDate(e.date))}</span></span>${t?`<span class="tag t${t}">${t==='B'?'Bleu':'Rouge'}</span>`:''}<span class="sub">${r.w}-${r.d}-${r.l}</span></button>`}).join('')}</div>`;
   h+=`<div class="actions"><button class="btn ghost" data-act="renameStudent" data-id="${id}">Modifier</button><button class="btn ghost danger" data-act="delStudent" data-id="${id}">Supprimer</button></div>`;
@@ -689,8 +814,9 @@ function drawTeams(st){
   return teams;
 }
 function newEvent(st,teams){
-  const fmt=st.format||suggest(st.present.length);
-  const ev={id:uid(),date:today(),created:Date.now(),discipline:st.discipline,format:fmt,opts:clone(st.opts),players:st.present.slice(),teams:teams||null,fights:[],status:'live'};
+  const fmt=st.format||suggest(st.present.length,st.discipline);
+  const ds=discSet(st.discipline);
+  const ev={id:uid(),date:today(),created:Date.now(),discipline:st.discipline,format:fmt,opts:clone(st.opts),players:st.present.slice(),teams:teams||null,fights:[],status:'live',methods:(ds.methods||[]).slice(),noDraw:!!ds.noDraw};
   if(fmt==='dernier')ev.order={B:shuffle(ev.players.filter(p=>teams[p]==='B')),R:shuffle(ev.players.filter(p=>teams[p]==='R'))};
   return ev;
 }
@@ -698,7 +824,7 @@ async function startEvent(ev){
   advance(ev);
   if(ev.status==='done'){finish(ev)}
   S.events[ev.id]=ev;undo=[];
-  S.settings.last={discipline:ev.discipline,format:ev.format,opts:clone(ev.opts)};
+  S.settings.last={discipline:ev.discipline,format:ev.format,opts:clone(ev.opts)};S.settings.lastBy=S.settings.lastBy||{};S.settings.lastBy[ev.discipline]=clone(ev.opts);
   save('events',ev.id);save('config','main');
   view.setup=null;view.sub=null;
   // dévoilement de l'ordre des combats
@@ -739,14 +865,17 @@ function delStudent(id){
   },true);
 }
 function discMenu(d){
-  const L=S.settings.disciplines;
-  sheet(d,'',[{l:'Renommer',f:()=>askText('Renommer',d,v=>{const i=L.indexOf(d);if(i>=0)L[i]=v;if(view.setup&&view.setup.discipline===d)view.setup.discipline=v;L.sort((a,b)=>a.localeCompare(b,'fr'));save('config','main');render()})},
+  const L=S.settings.disciplines,st=S.settings;st.disc=st.disc||{};const ds=discSet(d);
+  const setD=o=>{st.disc[d]=Object.assign({methods:[],noDraw:false},st.disc[d]||{},o);save('config','main');render()};
+  sheet(d,'',[{l:'Façons de gagner',f:()=>askText('Façons de gagner',(ds.methods||[]).join(', '),v=>setD({methods:v.split(',').map(x=>x.trim()).filter(Boolean)}))},
+    {l:ds.noDraw?'Autoriser le match nul':'Interdire le match nul',f:()=>setD({noDraw:!ds.noDraw})},{l:'Renommer',f:()=>askText('Renommer',d,v=>{const i=L.indexOf(d);if(i>=0)L[i]=v;if(st.disc[d]){st.disc[v]=st.disc[d];delete st.disc[d]}if(view.setup&&view.setup.discipline===d)view.setup.discipline=v;L.sort((a,b)=>a.localeCompare(b,'fr'));save('config','main');render()})},
     {l:'Supprimer',danger:true,f:()=>{if(L.length<2)return;S.settings.disciplines=L.filter(x=>x!==d);if(view.setup&&view.setup.discipline===d)view.setup.discipline=S.settings.disciplines[0];save('config','main');render()}}]);
 }
-async function setResult(v){
+async function setResult(v,how){
   const ev=live();const f=ev.fights.find(x=>!x.res);if(!f)return;
+  if(v!=='nul'&&how==null&&ev.methods&&ev.methods.length){sheet('Victoire de '+nm(v==='a'?f.a:f.b),'',ev.methods.map(m=>({l:m,f:()=>setResult(v,m)})));return}
   undo.push(JSON.stringify(ev));
-  f.res=v;f.ts=Date.now();
+  f.res=v;f.ts=Date.now();if(how)f.how=how;
   if(v==='nul'&&ev.format==='tableau'&&ev.opts.drawRule==='tirage'&&f.stage!=='pf'){
     f.adv=pick([f.a,f.b]);
     await roll('Match nul : tirage au sort',[nm(f.a),nm(f.b)],nm(f.adv)+' passe',ev.teams?ev.teams[f.adv]:'',1600);
@@ -776,7 +905,7 @@ let lpT=null,lpFired=false;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-lp]');lpFired=false;if(!el)return;
   lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(x){}
-    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='present')presentMenu(el.dataset.id);else if(el.dataset.lp==='event')sheet('Superfight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
+    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='present')presentMenu(el.dataset.id);else if(el.dataset.lp==='group')groupMenu(+el.dataset.g);else if(el.dataset.lp==='event')sheet('Superfight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
 });
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(lpT)}));
 // Glisser vers la gauche = supprimer
@@ -789,7 +918,7 @@ document.addEventListener('touchmove',e=>{if(!swp)return;const t=e.touches[0],dx
 document.addEventListener('touchend',()=>{if(!swp)return;const s=swp;swp=null;if(!s.on)return;
   swiped=true;setTimeout(()=>swiped=false,400);
   s.row.style.transition='';s.row.style.transform='';
-  if(s.dx<-90){const id=s.w.dataset.id;const k=s.w.dataset.sw;k==='event'?delEvent(id):k==='present'?unpresent(id):delStudent(id)}});
+  if(s.dx<-90){const id=s.w.dataset.id;const k=s.w.dataset.sw;if(k==='gmember'){const g=view.pending.groups[+s.w.dataset.g];g.members=g.members.filter(p=>p!==id);render();return}k==='event'?delEvent(id):k==='present'?unpresent(id):delStudent(id)}});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-lp]'))e.preventDefault()});
 
 document.addEventListener('click',async e=>{
@@ -801,7 +930,7 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
   const st=view.setup;
   switch(a){
-    case 'disc':setup().discipline=v;render();break;
+    case 'disc':{const s=setup();if(s.discipline!==v){s.discipline=v;s.format=null;s.opts=discOpts(v)}render();break}
     case 'openPick':view.picked=[];view.sub='pick';render();window.scrollTo(0,0);break;
     case 'closePick':view.sub='present';render();window.scrollTo(0,0);break;
     case 'pickToggle':{const P=view.picked||(view.picked=[]);const i=P.indexOf(id);i>=0?P.splice(i,1):P.push(id);b.classList.toggle('on',i<0);pickLabel();break}
@@ -816,9 +945,10 @@ document.addEventListener('click',async e=>{
     case 'fmt':setup().format=v;render();break;
     case 'opt':{const s=setup();const k=b.dataset.k;s.opts[k]=(k==='drawRule'||k==='tie')?v:Number(v);render();break}
     case 'start':{
-      const s=setup();const n=s.present.length;s.format=s.format||suggest(n);
+      const s=setup();const n=s.present.length;s.format=s.format||suggest(n,s.discipline);
       const team=FORMATS[s.format].team||(!!s.opts.teams&&n>=4);
       if(team){view.sub='pins';$('#app').innerHTML=pinsView();window.scrollTo(0,0)}
+      else if(s.format==='groupes')openGroups(newEvent(s,null));
       else{await roll('Tirage au sort',s.present.map(nm),'C’est parti','',900);hideOv();startEvent(newEvent(s,null))}
       break}
     case 'pin':st.pins[id]=v;$('#app').innerHTML=pinsView();break;
@@ -833,8 +963,20 @@ document.addEventListener('click',async e=>{
       if(ev.order){['B','R'].forEach(t=>ev.order[t]=ev.order[t].filter(p=>p!==id));ev.order[ev.teams[id]].push(id)}
       $('#app').innerHTML=teamsView(ev);break}
     case 'go':{const ev=view.pending;view.pending=null;
-      if(!ev.players.some(p=>ev.teams[p]==='B')||!ev.players.some(p=>ev.teams[p]==='R'))return;
+      if(!ev.players.some(p=>ev.teams[p]==='B')||!ev.players.some(p=>ev.teams[p]==='R')){view.pending=ev;return}
+      if(ev.format==='groupes'){openGroups(ev);break}
       startEvent(ev);break}
+    case 'cancelGroups':view.pending=null;view.sub=null;render();window.scrollTo(0,0);break;
+    case 'gAdd':view.gi=+b.dataset.g;view.picked=[];view.sub='gpick';render();window.scrollTo(0,0);break;
+    case 'closeGpick':view.sub='groups';render();window.scrollTo(0,0);break;
+    case 'gpickDone':{const g=view.pending.groups[view.gi];(view.picked||[]).forEach(x=>{if(!g.members.includes(x))g.members.push(x)});view.picked=[];view.sub='groups';render();window.scrollTo(0,0);break}
+    case 'gNew':{const ev=view.pending;let k=ev.groups.length+1;while(ev.groups.some(g=>g.name==='Groupe '+k))k++;ev.groups.push({name:'Groupe '+k,members:[],mode:'tous'});view.gi=ev.groups.length-1;view.picked=[];view.sub='gpick';render();window.scrollTo(0,0);break}
+    case 'gmode':view.pending.groups[+b.dataset.g].mode=v;render();break;
+    case 'gLaunch':{const ev=view.pending;ev.groups=ev.groups.filter(g=>g.members.length>=2);ev.players=ev.groups.flatMap(g=>g.members);
+      if(ev.teams){const t={};ev.players.forEach(p=>t[p]=ev.teams[p]);ev.teams=t}
+      view.pending=null;startEvent(ev);break}
+    case 'qmenu':{const ev=live();const f=ev.fights.find(x=>x.id===id);if(!f)break;
+      sheet(nm(f.a)+' contre '+nm(f.b),'',[{l:'Faire maintenant',f:()=>moveFight(id,'now')},{l:'Mettre en suivant',f:()=>moveFight(id,'next')},{l:'Mettre à la fin',f:()=>moveFight(id,'end')}]);break}
     case 'res':setResult(v);break;
     case 'undo':{const ev=live();const prev=undo.pop();if(!prev)break;const old=JSON.parse(prev);S.events[old.id]=old;save('events',old.id);render();break}
     case 'end':{const ev=live();confirmBox('Terminer le superfight ?',ev.fights.some(f=>!f.res)?'Les combats pas encore faits sont retirés.':'', 'Terminer',()=>{
@@ -855,7 +997,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-17';
+const APP_V='2026-12-11-18';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -864,7 +1006,7 @@ function checkUpdate(){
   }).catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
-loadCache();
+loadCache();if(migrate())save('config','main');
 checkUpdate();
 render();
 connect();

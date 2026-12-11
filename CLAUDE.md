@@ -1,6 +1,6 @@
 # Superfights
 
-App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights hebdomadaires (grappling, lutte…) : élèves, tirage au sort animé Bleus/Rouges, formats Bleus contre Rouges, Dernier debout, Tableau, Poule, résultats, historique, fiches élèves.
+App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights hebdomadaires (grappling, lutte…) : élèves, tirage au sort animé Bleus/Rouges, formats Bleus contre Rouges, Dernier debout, Tableau, Poule, Groupes (MMA), résultats, historique, fiches élèves.
 
 ## Technique
 - Un seul fichier `index.html`, JavaScript sans framework, hébergé sur GitHub Pages (branche `main`, racine).
@@ -21,3 +21,6 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 - L'app doit être fun et refléter le coin bleu / coin rouge (bandeau et boutons bleu/rouge), pas un design tout noir.
 - Esprit des superfights : du fun, du hasard ; pas d'équilibrage par poids ou niveau. Résultat = finition ou match nul (pas de points de combat).
 - Quand il exprime une règle durable (« toujours », « jamais », correction répétée), l'ajouter ici tout de suite.
+- MMA : Saïkou compose lui-même les groupes (par catégorie de poids) : format « Groupes », chaque groupe en tous contre tous ou gagnants contre gagnants. Toujours un gagnant (pas de match nul), façons de gagner : KO, TKO, Soumission, Décision. Pas de poids dans l'app pour l'instant. On ne garde pas les groupes d'une fois sur l'autre.
+- Ordre des combats : toujours tiré au sort, avec au moins un autre combat entre deux combats d'un même élève (repos). Il doit toujours pouvoir changer l'ordre à la main (toucher un combat « À suivre »).
+- Principe général : tout est aléatoire par défaut, mais il peut toujours modifier à la main selon son humeur.
