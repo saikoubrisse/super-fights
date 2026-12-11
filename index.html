@@ -311,9 +311,10 @@ const fmtName=ev=>FORMATS[ev.format].t+(ev.teams&&ev.format!=='dernier'?' · Ble
 const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
 function migrate(){
   const st=S.settings;
+  if(st.preset&&!st.ord1){st.ord1=1;const L=st.disciplines,f=['MMA','Lutte','Grappling'].filter(x=>L.includes(x));st.disciplines=f.concat(L.filter(x=>!f.includes(x)));return true}
   if(st.mma2&&!st.preset){st.preset=1;st.disc=st.disc||{};st.lastBy=st.lastBy||{};
     [['Grappling','equipes',1],['Lutte','equipes',1],['MMA','groupes',0]].forEach(([d,f,t])=>{if(!st.disciplines.includes(d))return;st.disc[d]=Object.assign({methods:[],noDraw:false},st.disc[d]||{},{defFmt:f});st.lastBy[d]=Object.assign(clone(DEF_SET.last.opts),st.lastBy[d]||{},{teams:t})});
-    return true}
+    migrate();return true}
   if(st.mma&&!st.mma2){st.mma2=1;if(st.disc&&st.disc.MMA&&!st.disc.MMA.hidden)st.disc.MMA.hidden=['dernier','tableau'];return true}
   if(st.mma)return false;st.mma2=1;
   st.disc=st.disc||{};
@@ -610,7 +611,7 @@ const DK=(k,i,whole)=>view.edit?` data-dk="${k}" data-di="${i}"`+(whole?' data-w
 // Préparation
 function discOpts(d){const L=S.settings.lastBy&&S.settings.lastBy[d];if(L)return Object.assign(clone(DEF_SET.last.opts),clone(L));const o=Object.assign(clone(DEF_SET.last.opts),clone(S.settings.last.opts));if(discSet(d).noDraw)o.teams=0;return o}
 function setup(){
-  if(!view.setup){const l=S.settings.last;view.setup={discipline:l.discipline,format:null,opts:discOpts(l.discipline),present:[],pins:{}}}
+  if(!view.setup){const d0=S.settings.disciplines[0]||S.settings.last.discipline;view.setup={discipline:d0,format:null,opts:discOpts(d0),present:[],pins:{}}}
   return view.setup;
 }
 function setupView(){
@@ -1187,7 +1188,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-36';
+const APP_V='2026-12-11-37';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
