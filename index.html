@@ -39,6 +39,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 header.top h1{font-style:italic;letter-spacing:-.02em;color:#fff}
 header.top .chip{border-color:#fff8;color:#fff}
 header.top .sub{color:#fffc}
+header.top .logo{width:44px;height:44px;flex:none;border-radius:11px;box-shadow:0 0 0 2px #fff,0 2px 8px #0004}
+header.top h1{flex:1}
 @media(min-width:752px){header.top{border-radius:0 0 24px 24px}}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
 h2{font-size:20px;margin:28px 0 10px;font-weight:700}
@@ -456,7 +458,7 @@ function render(){
   // les nouveaux combats n'animent qu'une fois
   const ev=live();if(ev&&ev.fights.some(f=>f.isNew)){ev.fights.forEach(f=>delete f.isNew)}
 }
-function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">Retour</button>`:''}<h1 style="${back?'font-size:24px;flex:1':''}">${esc(title)}</h1><span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span></header>`}
+function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">Retour</button>`:'<img class="logo" src="icon.svg" alt="">'}<h1 style="${back?'font-size:24px;flex:1':''}">${esc(title)}</h1><span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span></header>`}
 
 // Préparation
 function setup(){
@@ -493,10 +495,9 @@ const norm=x=>String(x).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function presentView(){
   const st=setup(),n=st.present.length,ids=st.present.filter(id=>S.students[id]).sort(byName);
   let h=top('Présents','closePresent');
-  h+=`<button class="btn wide ghost addbtn" data-act="openPick">Ajouter des élèves</button>
-  <h2>${n} présent${n>1?'s':''}</h2>
-  <div class="list" id="plist">${ids.length?ids.map(id=>`<div class="swr" data-sw="present" data-id="${id}"><div class="row" data-lp="present" data-id="${id}"><span class="grow">${esc(nm(id))}</span><button class="x" data-act="unpresent" data-id="${id}" aria-label="Retirer">${XIC}</button></div></div>`).join(''):'<div class="empty">Aucun présent</div>'}</div>
-  <div class="cta"><button class="btn wide" data-act="closePresent">Valider · ${n} présent${n>1?'s':''}</button></div>`;
+  h+=`<h2>${n} présent${n>1?'s':''}</h2>
+  <div class="list" id="plist">${ids.length?ids.map(id=>`<div class="swr" data-sw="present" data-id="${id}"><div class="row" data-lp="present" data-id="${id}"><span class="grow">${esc(nm(id))}</span></div></div>`).join(''):'<div class="empty">Aucun présent</div>'}</div>
+  <div class="cta"><button class="btn wide" data-act="openPick">Ajouter des élèves</button></div>`;
   return h;
 }
 function pickView(){
@@ -851,7 +852,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-12';
+const APP_V='2026-12-11-13';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
