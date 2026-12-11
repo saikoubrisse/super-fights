@@ -88,7 +88,8 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .fmt.off{opacity:.45;border-style:dashed}.fmt .bd{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:700;line-height:1;background:var(--red);box-shadow:0 1px 4px #0004}.fmt.off .bd{background:var(--blue)}.fmt.edit{animation:wig .25s ease-in-out infinite alternate}@keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
 button.chip.plus{width:40px;padding:0;justify-content:center;font-size:24px;font-weight:500}
 .seg.v{flex-direction:column}.seg.big.v button{flex:none;height:48px;border-left:0;border-top:1px solid var(--line)}.seg.big.v button:first-child{border-top:0}
-header.top{min-height:calc(var(--sat) + 82px)}header.top h1{font-size:28px!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:2px}header.top .logo{width:40px!important;height:40px!important;border-radius:10px!important}header.top .chip{height:40px;flex:none}header.top .chip.done{padding:0 16px}
+header.top{min-height:calc(var(--sat) + 82px)}header.top{margin-bottom:24px!important}header.top+*{margin-top:0!important}
+#app.pg>:not(header){animation:fin .2s ease both}@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}header.top h1{font-size:28px!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:2px}header.top .logo{width:40px!important;height:40px!important;border-radius:10px!important}header.top .chip{height:40px;flex:none}header.top .chip.done{padding:0 16px}
 .mi{width:24px;height:24px;border-radius:50%;background:var(--red);flex:none;position:relative;cursor:pointer}.mi::after{content:"";position:absolute;left:6px;right:6px;top:11px;height:2px;border-radius:1px;background:#fff}
 .chip.edit{position:relative;animation:wig .25s ease-in-out infinite alternate}.chip .bd,.gh .bd{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:700;line-height:1;background:var(--red);box-shadow:0 1px 4px #0004}
 .cta .two{display:flex;gap:10px;max-width:688px;margin:0 auto}.cta .two .btn{flex:1}
@@ -574,6 +575,7 @@ function renderTabs(){
   $('#tabs').innerHTML=[['event','Superfight'],['students','Élèves'],['history','Historique']].map(([k,l])=>`<button data-tab="${k}" class="${view.tab===k?'on':''}"><i>${ICON[k]}</i>${l}</button>`).join('');
 }
 function live(){return Object.values(S.events).find(e=>e.status==='live')}
+let lastPage='';
 function render(){
   renderTabs();
   const app=$('#app');
@@ -582,6 +584,8 @@ function render(){
   else if(view.tab==='students')h=view.student?studentView(view.student):studentsView();
   else h=view.detail?detailView(S.events[view.detail]):historyView();
   app.innerHTML=h;
+  const pk=[view.tab,view.sub,view.detail,view.student,!!live()].join('|');
+  if(pk!==lastPage){app.classList.remove('pg');void app.offsetWidth;app.classList.add('pg');lastPage=pk}else app.classList.remove('pg');
   // les nouveaux combats n'animent qu'une fois
   const ev=live();if(ev&&ev.fights.some(f=>f.isNew)){ev.fights.forEach(f=>delete f.isNew)}
 }
@@ -670,7 +674,7 @@ function label(ev,f){
 function liveView(ev){
   const F=FORMATS[ev.format];
   let h=top(ev.discipline);
-  h+=`<p class="sub" style="margin-top:-4px">${esc(fmtName(ev))}</p>`;
+  h+=`<p class="sub">${esc(fmtName(ev))}</p>`;
   if(ev.teams){
     if(ev.format==='dernier'){
       const s=dState(ev);
@@ -848,7 +852,7 @@ function historyView(){
 function detailView(ev){
   if(!ev){view.detail=null;return historyView()}
   let h=top(ev.discipline,'backHistory');
-  h+=`<p class="sub" style="margin-top:-4px">${esc(fmtName(ev))} · ${esc(fmtDate(ev.date))}</p>`;
+  h+=`<p class="sub">${esc(fmtName(ev))} · ${esc(fmtDate(ev.date))}</p>`;
   if(ev.teams)h+=`<div class="teams mt">${['B','R'].map(t=>`<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span></h3>${(ev.order?ev.order[t]:ev.players.filter(p=>ev.teams[p]===t)).map(p=>`<div class="lu">${esc(nm(p))}</div>`).join('')}</div>`).join('')}</div>`;
   h+=summary(ev);
   if(ev.status==='done')h+=`<div class="actions"><button class="btn ghost danger" data-act="delEvent" data-id="${ev.id}">Supprimer ce superfight</button></div>`;
@@ -1105,7 +1109,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-26';
+const APP_V='2026-12-11-27';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
