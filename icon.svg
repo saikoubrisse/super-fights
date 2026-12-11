@@ -1,7 +1,7 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><clipPath id='c'><rect width='512' height='512' rx='112'/></clipPath></defs>
 <g clip-path='url(#c)'><rect width='256' height='512' fill='#1a5fd0'/><rect x='256' width='256' height='512' fill='#d0271d'/>
-<g transform='translate(34 16) rotate(-38 256 256) translate(256 256) scale(1.0) translate(-256 -256)' fill='#fff'>
+<g transform='translate(256 256) scale(.7) translate(-249 -316)'><g transform='translate(34 16) rotate(-38 256 256) translate(256 256) scale(1.0) translate(-256 -256)' fill='#fff'>
 <path d='M236 140 Q232 300 241 440 Q256 460 271 440 Q280 300 276 140 Z'/>
 <ellipse cx='256' cy='440' rx='24' ry='17'/>
 <path d='M302 112 L302 196 L236 202 C204 216 162 242 108 266 C86 200 86 136 106 74 C152 88 194 104 236 110 Z'/>
-</g></g></svg>
+</g></g></g></svg>
