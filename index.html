@@ -59,7 +59,7 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .swr::before{content:"Supprimer";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#fff;font-weight:700;font-size:15px}
 .swr[data-sw=present]{background:#5f6368}.swr[data-sw=present]::before{content:"Retirer"}
 .x{width:44px;height:44px;margin-right:-10px;display:flex;align-items:center;justify-content:center;color:var(--mute);flex:none}.x svg{width:20px;height:20px}
-.add{font-size:14px;font-weight:700;color:var(--blue)}
+.addbtn{margin-top:4px;color:var(--blue);border-color:var(--blue)}
 .swr>.row{border-top:0;background:var(--bg);position:relative;transition:transform .2s;touch-action:pan-y}
 .row .grow{flex:1}
 .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--mute);display:flex;align-items:center;justify-content:center;flex:none}
@@ -449,7 +449,7 @@ function render(){
   renderTabs();
   const app=$('#app');
   let h='';
-  if(view.tab==='event'){const ev=live();h=ev?liveView(ev):view.sub==='present'?presentView():view.sub==='pins'&&view.setup?pinsView():view.sub==='teams'&&view.pending?teamsView(view.pending):setupView()}
+  if(view.tab==='event'){const ev=live();h=ev?liveView(ev):view.sub==='present'?presentView():view.sub==='pick'?pickView():view.sub==='pins'&&view.setup?pinsView():view.sub==='teams'&&view.pending?teamsView(view.pending):setupView()}
   else if(view.tab==='students')h=view.student?studentView(view.student):studentsView();
   else h=view.detail?detailView(S.events[view.detail]):historyView();
   app.innerHTML=h;
@@ -493,21 +493,21 @@ const norm=x=>String(x).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function presentView(){
   const st=setup(),n=st.present.length,ids=st.present.filter(id=>S.students[id]).sort(byName);
   let h=top('Présents','closePresent');
-  h+=`<div class="field"><input id="q" type="search" placeholder="Rechercher un élève" autocomplete="off" enterkeyhint="search"></div>
-  <div class="list mt" id="res" hidden></div>
+  h+=`<button class="btn wide ghost addbtn" data-act="openPick">Ajouter des élèves</button>
   <h2>${n} présent${n>1?'s':''}</h2>
   <div class="list" id="plist">${ids.length?ids.map(id=>`<div class="swr" data-sw="present" data-id="${id}"><div class="row" data-lp="present" data-id="${id}"><span class="grow">${esc(nm(id))}</span><button class="x" data-act="unpresent" data-id="${id}" aria-label="Retirer">${XIC}</button></div></div>`).join(''):'<div class="empty">Aucun présent</div>'}</div>
   <div class="cta"><button class="btn wide" data-act="closePresent">Valider · ${n} présent${n>1?'s':''}</button></div>`;
   return h;
 }
-function searchRes(){
-  const q=norm($('#q').value.trim()),res=$('#res');if(!res)return;
-  if(!q){res.hidden=true;res.innerHTML='';return}
-  const st=setup();
-  const m=Object.keys(S.students).filter(id=>!st.present.includes(id)&&norm(nm(id)).includes(q)).sort(byName).slice(0,8);
-  res.hidden=false;
-  res.innerHTML=m.length?m.map(id=>`<button class="row" data-act="addPresent" data-id="${id}"><span class="grow">${esc(nm(id))}</span><span class="add">Ajouter</span></button>`).join(''):'<div class="empty">Aucun résultat</div>';
+function pickView(){
+  const st=setup(),sel=view.picked||[],ids=Object.keys(S.students).filter(id=>!st.present.includes(id)).sort(byName),k=sel.length;
+  let h=top('Ajouter','closePick');
+  h+=`<div class="field"><input id="q" type="search" placeholder="Rechercher" autocomplete="off" enterkeyhint="search"></div>
+  <div class="list mt" id="pk">${ids.length?ids.map(id=>`<button class="row ${sel.includes(id)?'on':''}" data-act="pickToggle" data-id="${id}" data-q="${esc(norm(nm(id)))}"><span class="box"></span><span class="grow">${esc(nm(id))}</span></button>`).join(''):'<div class="empty">Tous les élèves sont présents</div>'}</div>
+  <div class="cta"><button class="btn wide" data-act="pickDone" ${k?'':'disabled'}>${k?`Ajouter ${k} élève${k>1?'s':''}`:'Ajouter'}</button></div>`;
+  return h;
 }
+function pickLabel(){const k=(view.picked||[]).length,c=$('.cta .btn');if(c){c.textContent=k?`Ajouter ${k} élève${k>1?'s':''}`:'Ajouter';c.disabled=!k}}
 function pinsView(){
   const st=view.setup;
   let h=top('Équipes','cancelPins');
@@ -758,7 +758,7 @@ async function setResult(v){
 document.addEventListener('submit',e=>{
   if(e.target.id==='addForm'){e.preventDefault();addStudent($('#newFirst').value,$('#newLast').value,true)}
 });
-document.addEventListener('input',e=>{if(e.target.id==='q')searchRes()});
+document.addEventListener('input',e=>{if(e.target.id!=='q')return;const q=norm(e.target.value.trim());document.querySelectorAll('#pk .row').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none')});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newFirst'){e.preventDefault();$('#newLast').focus()}});
 document.addEventListener('change',e=>{
   const k=e.target.dataset.num;if(!k)return;
@@ -792,13 +792,16 @@ document.addEventListener('click',async e=>{
   if(lpFired){lpFired=false;e.preventDefault();return}
   if(swiped){e.preventDefault();return}
   const t=e.target.closest('[data-tab]');
-  if(t){view.tab=t.dataset.tab;view.detail=null;view.student=null;if(view.sub==='pins'||view.sub==='present')view.sub=null;render();window.scrollTo(0,0);return}
+  if(t){view.tab=t.dataset.tab;view.detail=null;view.student=null;if(['pins','present','pick'].includes(view.sub))view.sub=null;render();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
   const st=view.setup;
   switch(a){
     case 'disc':setup().discipline=v;render();break;
-    case 'addPresent':{const st=setup();if(!st.present.includes(id))st.present.push(id);render();const q=$('#q');if(q)q.focus();break}
+    case 'openPick':view.picked=[];view.sub='pick';render();window.scrollTo(0,0);break;
+    case 'closePick':view.sub='present';render();window.scrollTo(0,0);break;
+    case 'pickToggle':{const P=view.picked||(view.picked=[]);const i=P.indexOf(id);i>=0?P.splice(i,1):P.push(id);b.classList.toggle('on',i<0);pickLabel();break}
+    case 'pickDone':{const st=setup();(view.picked||[]).forEach(x=>{if(!st.present.includes(x))st.present.push(x)});view.picked=[];view.sub='present';render();window.scrollTo(0,0);break}
     case 'unpresent':unpresent(id);break;
     case 'openPresent':view.sub='present';render();window.scrollTo(0,0);break;
     case 'closePresent':view.sub=null;render();window.scrollTo(0,0);break;
@@ -848,7 +851,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-9';
+const APP_V='2026-12-11-10';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
