@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Superfights</title>
 <meta name="claude:search" content="Application pour organiser des superfights de club en grappling, lutte ou autre discipline : liste d'élèves, tirage au sort animé des équipes Bleus et Rouges, formats équipes, dernier debout, tableau à élimination et poule. On saisit les gagnants combat par combat, l'app enchaîne les tours et garde l'historique et les fiches des élèves. Design épuré façon application mobile, coins bleu et rouge comme en MMA.">
-<link rel="icon" type="image/svg+xml" href="icon-v4.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v4.png">
-<link rel="apple-touch-icon" href="apple-touch-icon-v4.png">
+<link rel="icon" type="image/svg+xml" href="icon-v5.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v5.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v5.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -593,7 +593,7 @@ function render(){
   // les nouveaux combats n'animent qu'une fois
   const ev=live();if(ev&&ev.fights.some(f=>f.isNew)){ev.fights.forEach(f=>delete f.isNew)}
 }
-function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v4.svg" alt="">'}<h1>${esc(title)}</h1>${view.edit?'<button class="chip done" data-act="editDone">Terminé</button>':`<span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span>`}</header>`}
+function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v5.svg" alt="">'}<h1>${esc(title)}</h1>${view.edit?'<button class="chip done" data-act="editDone">Terminé</button>':`<span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span>`}</header>`}
 const MI=(k,id,g)=>`<span class="mi" data-act="minus" data-k="${k}" data-id="${esc(id)}"${g!=null?` data-g="${g}"`:''}></span>`;
 const E=k=>view.edit===k;
 const HD='<span class="hd dh"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16v2H4zm0 4h16v2H4zm0 4h16v2H4z"/></svg></span>';
@@ -1150,7 +1150,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-29';
+const APP_V='2026-12-11-30';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
