@@ -164,7 +164,7 @@ const byName=(a,b)=>nm(a).localeCompare(nm(b),'fr',{sensitivity:'base'});
 function cache(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function loadCache(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.students){S=s;S.settings=Object.assign(clone(DEF_SET),s.settings||{})}}catch(e){}}
 // Google Sheets (Apps Script)
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbxND-ys7Fyw_KAzItVsHqbKfj77W9e7gdWllDzmV7DevADMszuH_e-OyxKBSgRIKSU5/exec';
 const LSD=LS+'-attente',LSC=LS+'-code',LSF=LS+'-premier';
 let dirty={};try{dirty=JSON.parse(localStorage.getItem(LSD))||{}}catch(e){}
 const keepDirty=()=>{try{localStorage.setItem(LSD,JSON.stringify(dirty))}catch(e){}};
