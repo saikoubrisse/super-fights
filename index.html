@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Super Fights</title>
-<meta name="claude:search" content="Application pour organiser des super fights de club en grappling, lutte ou autre discipline : liste d'élèves, tirage au sort animé des équipes Bleus et Rouges, formats équipes, dernier debout, tableau à élimination et poule. On saisit les gagnants combat par combat, l'app enchaîne les tours et garde l'historique et les fiches des élèves. Design épuré façon application mobile, coins bleu et rouge comme en MMA.">
+<title>Superfights</title>
+<meta name="claude:search" content="Application pour organiser des superfights de club en grappling, lutte ou autre discipline : liste d'élèves, tirage au sort animé des équipes Bleus et Rouges, formats équipes, dernier debout, tableau à élimination et poule. On saisit les gagnants combat par combat, l'app enchaîne les tours et garde l'historique et les fiches des élèves. Design épuré façon application mobile, coins bleu et rouge comme en MMA.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700;8..144,800&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +13,7 @@
 --ink:light-dark(#1f1f1f,#e8eaed);--mute:light-dark(#5f6368,#9aa0a6);
 --blue:light-dark(#1a5fd0,#7cacf8);--blueb:light-dark(#e3ecfb,#1c2a44);
 --red:light-dark(#c5221f,#f28b82);--redb:light-dark(#fbe6e4,#3d1f1d);
---acc:light-dark(#1f1f1f,#e8eaed);--acci:light-dark(#ffffff,#131314);--ok:light-dark(#137333,#81c995)}
+--acc:light-dark(#1a5fd0,#3b78e7);--acci:#ffffff;--B:#1a5fd0;--R:#d0271d;--duel:linear-gradient(115deg,var(--B) 0 50%,var(--R) 50% 100%);--ok:light-dark(#137333,#81c995)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -21,16 +21,20 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Roboto Flex"
 input{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-#app{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 96px)}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 8px}
+#app{max-width:720px;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom) + 96px)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -16px 8px;padding:calc(env(safe-area-inset-top) + 18px) 16px 20px;background:var(--duel);color:#fff}
+header.top h1{font-style:italic;letter-spacing:-.02em;color:#fff}
+header.top .chip{border-color:#fff8;color:#fff}
+header.top .sub{color:#fffc}
+@media(min-width:752px){header.top{border-radius:0 0 24px 24px}}
 h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
 h2{font-size:20px;margin:28px 0 10px;font-weight:700}
 .sub{color:var(--mute);font-size:14px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav.tabs button{flex:1;max-width:240px;height:60px;font-size:13px;font-weight:500;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 nav.tabs button svg{width:24px;height:24px}
-nav.tabs button.on{color:var(--ink)}
-nav.tabs button.on i{background:var(--card)}
+nav.tabs button.on{color:var(--blue)}
+nav.tabs button.on i{background:var(--blueb)}
 nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);font-size:15px;font-weight:500;display:inline-flex;align-items:center}
@@ -56,7 +60,8 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .fmt{border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;min-height:96px;display:flex;flex-direction:column;gap:4px;position:relative}
 .fmt b{font-size:16px}
 .fmt span{font-size:13px;color:var(--mute);line-height:1.35}
-.fmt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.fmt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--blueb)}
+.fmt.on b{color:var(--blue)}
 .fmt:disabled{opacity:.35}
 .fmt em{align-self:flex-start;order:-1;font-style:normal;font-size:11px;font-weight:700;background:var(--card);padding:2px 8px;border-radius:10px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--line);padding:6px 0}
@@ -66,7 +71,7 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .seg button{height:40px;padding:0 12px;font-size:14px;font-weight:500;border-left:1px solid var(--line)}
 .seg button:first-child{border-left:0}
 .seg button.on{background:var(--acc);color:var(--acci)}
-.seg.t button.on.B{background:var(--blue);color:#fff}.seg.t button.on.R{background:var(--red);color:#fff}
+.seg.t button.on.B{background:var(--B);color:#fff}.seg.t button.on.R{background:var(--R);color:#fff}
 .sw{width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .15s}
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px #0003}
 .sw.on{background:var(--acc)}.sw.on::after{transform:translateX(20px);background:var(--acci)}
@@ -87,8 +92,10 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .corners{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
 .corner{border-radius:14px;padding:16px 10px;font-size:20px;font-weight:800;line-height:1.15;text-align:center;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow-wrap:anywhere}
 .corner small{font-size:12px;font-weight:700;opacity:.8}
-.corner.B{background:var(--blue);color:#fff}.corner.R{background:var(--red);color:#fff}
-.vs{display:flex;align-items:center;font-weight:800;color:var(--mute);font-size:14px}
+.corner.B{background:var(--B);color:#fff}.corner.R{background:var(--R);color:#fff}
+.vs{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--mute);font-size:14px;font-style:italic}
+.corners .vs{width:40px;height:40px;align-self:center;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
+.btn.fight{background:var(--duel);color:#fff;font-size:17px;font-style:italic;letter-spacing:.01em}
 .nul{width:100%;margin-top:8px;height:48px;border-radius:14px;border:1px solid var(--line);font-weight:700}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin-top:8px}
 .q{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:15px}
@@ -109,7 +116,8 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .actions .btn{flex:1}
 .win{border-radius:20px;padding:22px 18px;text-align:center;margin:8px 0 16px}
-.win.B{background:var(--blue);color:#fff}.win.R{background:var(--red);color:#fff}.win.E{background:var(--card)}
+.win.B{background:var(--B);color:#fff}.win.R{background:var(--R);color:#fff}.win.E{background:var(--card)}
+.win.D{background:var(--duel);color:#fff}
 .win small{font-size:14px;font-weight:700;opacity:.85}
 .win b{display:block;font-size:36px;line-height:1.05;font-weight:800;margin-top:4px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -122,12 +130,13 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 .lu.out{opacity:.4;text-decoration:line-through}
 .lu.cur{background:var(--bg);font-weight:800}
 .empty{color:var(--mute);text-align:center;padding:32px 16px}
-#ov{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#ov{position:fixed;inset:0;background:var(--duel);color:#fff;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #ov.show{display:flex}
 #ov .big{font-size:44px;font-weight:800;line-height:1.05;min-height:2.2em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
-#ov .cap{font-size:15px;color:var(--mute);font-weight:500;margin-bottom:16px}
-#ov .big.B{color:var(--blue)}#ov .big.R{color:var(--red)}
-#ov .btn{margin-top:32px}
+#ov .big{font-style:italic;font-size:48px}
+#ov .cap{font-size:16px;color:#fffd;font-weight:700;margin-bottom:16px}
+#ov.B{background:var(--B)}#ov.R{background:var(--R)}
+#ov .btn{margin-top:32px;color:#fff;border-color:#fff8}
 #sheet{position:fixed;inset:0;background:#0006;z-index:30;display:none;align-items:flex-end;justify-content:center}
 #sheet.show{display:flex}
 #sheet .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 16px)}
@@ -141,7 +150,7 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 </style>
 </head>
 <body>
-<div id="app"><header class="top"><h1>Super Fights</h1></header><p class="sub">Chargement…</p></div>
+<div id="app"><header class="top"><h1>Superfights</h1></header><p class="sub">Chargement…</p></div>
 <nav class="tabs" id="tabs"></nav>
 <div id="ov"></div>
 <div id="sheet"></div>
@@ -165,7 +174,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const byName=(a,b)=>nm(a).localeCompare(nm(b),'fr',{sensitivity:'base'});
 
 function cache(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
-function loadCache(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.students){S=s;S.settings=Object.assign(clone(DEF_SET),s.settings||{})}}catch(e){}}
+function loadCache(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.students){S=s;Object.values(S.students).forEach(fixStudent);S.settings=Object.assign(clone(DEF_SET),s.settings||{})}}catch(e){}}
 // Google Sheets (Apps Script)
 const API_URL='https://script.google.com/macros/s/AKfycbxND-ys7Fyw_KAzItVsHqbKfj77W9e7gdWllDzmV7DevADMszuH_e-OyxKBSgRIKSU5/exec';
 const LSD=LS+'-attente',LSC=LS+'-code',LSF=LS+'-premier';
@@ -181,7 +190,7 @@ async function api(action,data){
 }
 function payload(key){
   const [col,id]=key.split('/');
-  if(col==='students'){const o=S.students[id];return ['eleve',o?{id,nom:o.name,ajoute_le:String(o.created||'')}:{id,suppr:1}]}
+  if(col==='students'){const o=S.students[id];return ['eleve',o?{id,prenom:o.first,nom_famille:o.last,nom:o.name,ajoute_le:String(o.created||'')}:{id,suppr:1}]}
   if(col==='events'){
     const ev=S.events[id];if(!ev)return ['superfight',{id,suppr:1}];
     const d=clone(ev);delete d._u;
@@ -223,7 +232,7 @@ async function connect(){
     online=true;
     const first=!localStorage.getItem(LSF);
     const students={},events={};
-    j.eleves.forEach(o=>{if(o.id)students[o.id]=o});
+    j.eleves.forEach(o=>{if(o.id)students[o.id]=fixStudent(o)});
     j.events.forEach(o=>{if(o&&o.id)events[o.id]=o});
     // ce qui attend d'être envoyé passe avant ce qui est sur la feuille
     for(const k in dirty){const [c,id]=k.split('/');
@@ -415,7 +424,7 @@ const ICON={
   history:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 1 1-8.5 12h2.2A7 7 0 1 0 6 9.3L8.5 12H2V5.5l2.5 2.5A9 9 0 0 1 13 3Zm-1 4h2v5.2l3.5 2.1-1 1.7L12 13.3V7Z"/></svg>'
 };
 function renderTabs(){
-  $('#tabs').innerHTML=[['event','Super fight'],['students','Élèves'],['history','Historique']].map(([k,l])=>`<button data-tab="${k}" class="${view.tab===k?'on':''}"><i>${ICON[k]}</i>${l}</button>`).join('');
+  $('#tabs').innerHTML=[['event','Superfight'],['students','Élèves'],['history','Historique']].map(([k,l])=>`<button data-tab="${k}" class="${view.tab===k?'on':''}"><i>${ICON[k]}</i>${l}</button>`).join('');
 }
 function live(){return Object.values(S.events).find(e=>e.status==='live')}
 function render(){
@@ -442,10 +451,10 @@ function setupView(){
   const fmt=st.format||(n?sugg:S.settings.last.format);
   const F=FORMATS[fmt],o=st.opts,team=F.team||(o.teams&&n>=4);
   const ids=Object.keys(S.students).sort(byName);
-  let h=top('Super Fights');
+  let h=top('Superfights');
   h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map(d=>`<button class="chip ${st.discipline===d?'on':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc">${esc(d)}</button>`).join('')}<button class="chip" data-act="addDisc">Ajouter</button></div>`;
   h+=`<h2>Présents <span class="sub">${n}</span></h2>
-  <form class="field" id="addForm"><input id="newName" placeholder="Nouvel élève" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>
+  <form class="field" id="addForm"><input id="newFirst" placeholder="Prénom" autocomplete="off" enterkeyhint="next"><input id="newLast" placeholder="Nom" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>
   <div class="list mt">${ids.length?ids.map(id=>`<div class="swr" data-sw="student" data-id="${id}"><button class="row ${st.present.includes(id)?'on':''}" data-act="toggle" data-id="${id}" data-lp="student"><span class="box"></span><span class="grow">${esc(nm(id))}</span></button></div>`).join(''):'<div class="empty">Aucun élève</div>'}</div>`;
   h+=`<h2>Format</h2><div class="formats">${Object.entries(FORMATS).map(([k,f])=>`<button class="fmt ${fmt===k?'on':''}" data-act="fmt" data-v="${k}" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
   h+=`<h2>Réglages</h2><div>`;
@@ -456,7 +465,7 @@ function setupView(){
   if(fmt==='dernier')h+=opt('Victoires d’affilée maximum',`<input class="num" type="number" inputmode="numeric" min="0" placeholder="Sans" data-num="limit" value="${o.limit||''}">`);
   if(team&&fmt!=='tableau')h+=opt('Égalité entre équipes',seg('tie',[['egalite','Acceptée'],['decisif','Combat décisif']],o.tie));
   if(fmt!=='dernier')h+=opt('Points : victoire 2, nul',seg('drawPts',[[1,'1'],[0,'0']],o.drawPts));
-  h+=`</div><div class="actions"><button class="btn wide" data-act="start" ${n<2||n<F.min?'disabled':''}>${team?'Composer les équipes':'Tirage au sort'}</button></div>`;
+  h+=`</div><div class="actions"><button class="btn wide fight" data-act="start" ${n<2||n<F.min?'disabled':''}>${team?'Composer les équipes':'Tirage au sort'}</button></div>`;
   return h;
 }
 const opt=(l,c)=>`<div class="opt"><label>${l}</label>${c}</div>`;
@@ -467,13 +476,13 @@ function pinsView(){
   const st=view.setup;
   let h=top('Équipes','cancelPins');
   h+=`<div class="list">${st.present.slice().sort(byName).map(id=>`<div class="row"><span class="grow">${esc(nm(id))}</span><div class="seg t">${[['','Hasard'],['B','Bleu'],['R','Rouge']].map(([v,l])=>`<button class="${(st.pins[id]||'')===v?'on '+v:''}" data-act="pin" data-id="${id}" data-v="${v}">${l}</button>`).join('')}</div></div>`).join('')}</div>
-  <div class="actions"><button class="btn wide" data-act="drawTeams">Lancer le tirage</button></div>`;
+  <div class="actions"><button class="btn wide fight" data-act="drawTeams">Lancer le tirage</button></div>`;
   return h;
 }
 function teamsView(ev){
   let h=top('Équipes','cancelPins');
   h+=`<div class="teams">${['B','R'].map(t=>{const m=ev.players.filter(p=>ev.teams[p]===t);return `<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span><span>${m.length}</span></h3>${(ev.format==='dernier'?ev.order[t]:m).map((p,i)=>`<button class="pill" style="animation:none" data-act="swap" data-id="${p}">${ev.format==='dernier'?`<span class="sub">${i+1}.</span> `:''}${esc(nm(p))}</button>`).join('')}</div>`}).join('')}</div>
-  <div class="actions"><button class="btn ghost" data-act="redraw">Refaire le tirage</button><button class="btn" data-act="go">Valider</button></div>`;
+  <div class="actions"><button class="btn ghost" data-act="redraw">Refaire le tirage</button><button class="btn fight" data-act="go">C’est parti</button></div>`;
   return h;
 }
 
@@ -525,7 +534,7 @@ function rankTable(ev){
 function summary(ev){
   let h='';const res=ev.result||{};
   if(res.team){
-    if(res.team==='=')h+=`<div class="win E"><small>Résultat</small><b>Égalité</b></div>`;
+    if(res.team==='=')h+=`<div class="win D"><small>Résultat</small><b>Égalité</b></div>`;
     else h+=`<div class="win ${res.team}"><small>Équipe gagnante</small><b>${res.team==='B'?'Les Bleus':'Les Rouges'}</b></div>`;
     if(ev.format!=='dernier'){const s=teamScore(ev);h+=`<p class="sub" style="text-align:center">Bleus ${s.B} – ${s.R} Rouges${ev.fights.some(f=>f.stage==='decisif')?', puis combat décisif':''}</p>`}
   }
@@ -552,7 +561,7 @@ function stats(id){
 function studentsView(){
   const ids=Object.keys(S.students).sort(byName);
   let h=top('Élèves');
-  h+=`<form class="field" id="addForm"><input id="newName" placeholder="Nouvel élève" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>`;
+  h+=`<form class="field" id="addForm"><input id="newFirst" placeholder="Prénom" autocomplete="off" enterkeyhint="next"><input id="newLast" placeholder="Nom" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>`;
   h+=`<div class="list mt">${ids.length?ids.map(id=>{const s=stats(id);return `<div class="swr" data-sw="student" data-id="${id}"><button class="row" data-act="openStudent" data-id="${id}" data-lp="student"><span class="grow">${esc(nm(id))}</span><span class="sub">${s.w} V · ${s.d} N · ${s.l} D</span></button></div>`}).join(''):'<div class="empty">Aucun élève</div>'}</div>`;
   return h;
 }
@@ -561,17 +570,17 @@ function studentView(id){
   const s=stats(id);
   let h=top(nm(id),'backStudents');
   const pct=s.f?Math.round(s.w/s.f*100)+' %':'–';
-  h+=`<div class="stats">${[[s.ev,'Super fights'],[s.f,'Combats'],[pct,'Victoires'],[s.w,'Victoires'],[s.d,'Nuls'],[s.l,'Défaites'],[s.te?s.tw+'/'+s.te:'–','Équipe gagnante'],[s.titles,'Titres'],[s.streak||'–','Meilleure série']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  h+=`<div class="stats">${[[s.ev,'Superfights'],[s.f,'Combats'],[pct,'Victoires'],[s.w,'Victoires'],[s.d,'Nuls'],[s.l,'Défaites'],[s.te?s.tw+'/'+s.te:'–','Équipe gagnante'],[s.titles,'Titres'],[s.streak||'–','Meilleure série']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
   const evs=Object.values(S.events).filter(e=>e.players.includes(id)).sort((a,b)=>b.created-a.created);
-  if(evs.length)h+=`<h2>Super fights</h2><div class="list">${evs.map(e=>{const r=recs(e)[id];const t=e.teams?.[id];return `<button class="row" data-act="openEvent" data-id="${e.id}"><span class="grow">${esc(e.discipline)} <span class="sub">${esc(fmtDate(e.date))}</span></span>${t?`<span class="tag t${t}">${t==='B'?'Bleu':'Rouge'}</span>`:''}<span class="sub">${r.w}-${r.d}-${r.l}</span></button>`}).join('')}</div>`;
-  h+=`<div class="actions"><button class="btn ghost" data-act="renameStudent" data-id="${id}">Renommer</button><button class="btn ghost danger" data-act="delStudent" data-id="${id}">Supprimer</button></div>`;
+  if(evs.length)h+=`<h2>Superfights</h2><div class="list">${evs.map(e=>{const r=recs(e)[id];const t=e.teams?.[id];return `<button class="row" data-act="openEvent" data-id="${e.id}"><span class="grow">${esc(e.discipline)} <span class="sub">${esc(fmtDate(e.date))}</span></span>${t?`<span class="tag t${t}">${t==='B'?'Bleu':'Rouge'}</span>`:''}<span class="sub">${r.w}-${r.d}-${r.l}</span></button>`}).join('')}</div>`;
+  h+=`<div class="actions"><button class="btn ghost" data-act="renameStudent" data-id="${id}">Modifier</button><button class="btn ghost danger" data-act="delStudent" data-id="${id}">Supprimer</button></div>`;
   return h;
 }
 // Historique
 function historyView(){
   const evs=Object.values(S.events).filter(e=>e.status==='done').sort((a,b)=>b.created-a.created);
   let h=top('Historique');
-  h+=evs.length?`<div class="list">${evs.map(e=>{const r=e.result||{};const w=r.team&&r.team!=='='?(r.team==='B'?'Bleus':'Rouges'):r.team==='='?'Égalité':r.champion?nm(r.champion):'';return `<div class="swr" data-sw="event" data-id="${e.id}"><button class="row" data-act="openEvent" data-id="${e.id}" data-lp="event"><span class="grow"><b>${esc(e.discipline)}</b> · ${esc(FORMATS[e.format].t)}<br><span class="sub">${esc(fmtDate(e.date))} · ${e.players.length} élèves</span></span><span class="${r.team&&r.team!=='='?'t'+r.team:''}" style="font-weight:700">${esc(w)}</span></button></div>`}).join('')}</div>`:'<div class="empty">Aucun super fight terminé</div>';
+  h+=evs.length?`<div class="list">${evs.map(e=>{const r=e.result||{};const w=r.team&&r.team!=='='?(r.team==='B'?'Bleus':'Rouges'):r.team==='='?'Égalité':r.champion?nm(r.champion):'';return `<div class="swr" data-sw="event" data-id="${e.id}"><button class="row" data-act="openEvent" data-id="${e.id}" data-lp="event"><span class="grow"><b>${esc(e.discipline)}</b> · ${esc(FORMATS[e.format].t)}<br><span class="sub">${esc(fmtDate(e.date))} · ${e.players.length} élèves</span></span><span class="${r.team&&r.team!=='='?'t'+r.team:''}" style="font-weight:700">${esc(w)}</span></button></div>`}).join('')}</div>`:'<div class="empty">Aucun superfight terminé</div>';
   return h;
 }
 function detailView(ev){
@@ -580,7 +589,7 @@ function detailView(ev){
   h+=`<p class="sub" style="margin-top:-4px">${esc(FORMATS[ev.format].t)} · ${esc(fmtDate(ev.date))}</p>`;
   if(ev.teams)h+=`<div class="teams mt">${['B','R'].map(t=>`<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span></h3>${(ev.order?ev.order[t]:ev.players.filter(p=>ev.teams[p]===t)).map(p=>`<div class="lu">${esc(nm(p))}</div>`).join('')}</div>`).join('')}</div>`;
   h+=summary(ev);
-  if(ev.status==='done')h+=`<div class="actions"><button class="btn ghost danger" data-act="delEvent" data-id="${ev.id}">Supprimer ce super fight</button></div>`;
+  if(ev.status==='done')h+=`<div class="actions"><button class="btn ghost danger" data-act="delEvent" data-id="${ev.id}">Supprimer ce superfight</button></div>`;
   return h;
 }
 
@@ -589,16 +598,19 @@ function sheet(title,body,btns){
   const el=$('#sheet');
   el.innerHTML=`<div class="in"><div class="t">${esc(title)}</div>${body||''}${btns.map((b,i)=>`<button class="btn ${b.ghost?'ghost':''} ${b.danger?'danger ghost':''}" data-i="${i}">${esc(b.l)}</button>`).join('')}<button class="btn ghost" data-i="x">Annuler</button></div>`;
   el.classList.add('show');
-  const inp=el.querySelector('input');if(inp)setTimeout(()=>inp.focus(),50);
+  const ins=[...el.querySelectorAll('input')],inp=ins[0];if(inp)setTimeout(()=>inp.focus(),50);
+  const val=()=>ins.length>1?ins.map(i=>i.value.trim()):inp?inp.value.trim():null;
+  ins.forEach((x,i)=>x.addEventListener('keydown',e=>{if(e.key==='Enter'&&i<ins.length-1){e.preventDefault();ins[i+1].focus()}}));
   el.onclick=e=>{
     if(e.target===el){close();return}
     const b=e.target.closest('[data-i]');if(!b)return;
-    const i=b.dataset.i;const v=inp?inp.value.trim():null;close();
+    const i=b.dataset.i;const v=val();close();
     if(i!=='x')btns[+i].f(v);
   };
-  el.onsubmit=e=>{e.preventDefault();const v=inp.value.trim();close();btns[0].f(v)};
+  el.onsubmit=e=>{e.preventDefault();const v=val();close();btns[0].f(v)};
   function close(){el.classList.remove('show');el.innerHTML=''}
 }
+const askName=(title,id,ok)=>{const o=S.students[id]||{};sheet(title,`<form><div class="field"><input value="${esc(o.first||'')}" placeholder="Prénom" autocomplete="off" enterkeyhint="next"><input value="${esc(o.last||'')}" placeholder="Nom" autocomplete="off" enterkeyhint="done"></div><button hidden></button></form>`,[{l:'Valider',f:v=>v&&v[0]&&ok(v[0],v[1])}])};
 const askText=(title,val,ok)=>sheet(title,`<form><div class="field"><input value="${esc(val||'')}" autocomplete="off" enterkeyhint="done"></div></form>`,[{l:'Valider',f:v=>v&&ok(v)}]);
 const confirmBox=(title,text,label,f,danger)=>sheet(title,text?`<p class="p">${esc(text)}</p>`:'',[{l:label,f,danger}]);
 
@@ -608,17 +620,17 @@ let skip=false;
 async function roll(cap,names,final,cls,ms){
   const ov=$('#ov');
   ov.innerHTML=`<div class="cap">${esc(cap)}</div><div class="big"></div><button class="btn ghost" id="skip">Passer</button>`;
-  ov.classList.add('show');
+  ov.className='show';
   ov.querySelector('#skip').onclick=()=>skip=true;
   const big=ov.querySelector('.big');
   if(!skip){
     const t0=Date.now();let d=50;
     while(Date.now()-t0<ms&&!skip){big.className='big';big.textContent=pick(names);await sleep(d);d*=1.08}
   }
-  big.className='big '+(cls||'');big.textContent=final;
+  big.className='big';big.textContent=final;if(cls)ov.className='show '+cls;
   if(!skip)await sleep(700);
 }
-function hideOv(){$('#ov').classList.remove('show');$('#ov').innerHTML='';skip=false}
+function hideOv(){$('#ov').className='';$('#ov').innerHTML='';skip=false}
 
 async function drawTeams(st){
   const ids=st.present.slice();
@@ -656,20 +668,23 @@ async function startEvent(ev){
 }
 
 // ---------- Actions ----------
-function addStudent(name,check){
-  name=name.replace(/\s+/g,' ').trim();if(!name)return;
-  name=name.charAt(0).toUpperCase()+name.slice(1);
-  const ex=Object.values(S.students).find(s=>s.name.toLowerCase()===name.toLowerCase());
+const cap=x=>x.replace(/\s+/g,' ').trim().replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+function setName(o,first,last){o.first=cap(first||'');o.last=cap(last||'');o.name=(o.first+' '+o.last).trim();return o}
+function fixStudent(o){if(o.first==null){const n=String(o.name||'').trim(),i=n.indexOf(' ');o.first=i<0?n:n.slice(0,i);o.last=i<0?'':n.slice(i+1)}o.name=(o.first+' '+(o.last||'')).trim();return o}
+function addStudent(first,last,check){
+  if(!cap(first||''))return;
+  const o=setName({},first,last);
+  const ex=Object.values(S.students).find(s=>s.name.toLowerCase()===o.name.toLowerCase());
   const id=ex?ex.id:uid();
-  if(!ex){S.students[id]={id,name,created:Date.now()};save('students',id)}
+  if(!ex){o.id=id;o.created=Date.now();S.students[id]=o;save('students',id)}
   if(check&&view.tab==='event'&&!live()){const st=setup();if(!st.present.includes(id))st.present.push(id)}
   render();
-  const i=$('#newName');if(i)i.focus();
+  const i=$('#newFirst');if(i)i.focus();
 }
 function studentMenu(id){
-  sheet(nm(id),'',[{l:'Renommer',f:()=>askText('Renommer',nm(id),v=>{S.students[id].name=v;save('students',id);render()})},{l:'Supprimer',danger:true,f:()=>delStudent(id)}]);
+  sheet(nm(id),'',[{l:'Modifier',f:()=>askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()})},{l:'Supprimer',danger:true,f:()=>delStudent(id)}]);
 }
-function delEvent(id){confirmBox('Supprimer ce super fight ?','Les statistiques des élèves seront recalculées sans lui.','Supprimer',()=>{delete S.events[id];save('events',id);view.detail=null;render()},true)}
+function delEvent(id){confirmBox('Supprimer ce superfight ?','Les statistiques des élèves seront recalculées sans lui.','Supprimer',()=>{delete S.events[id];save('events',id);view.detail=null;render()},true)}
 function delStudent(id){
   const used=Object.values(S.events).some(e=>e.players.includes(id));
   confirmBox('Supprimer '+nm(id)+' ?',used?'Ses combats restent dans l’historique, sous le nom « Élève supprimé ».':'', 'Supprimer',()=>{
@@ -700,8 +715,9 @@ async function setResult(v){
   if(curRound(ev)>before)window.scrollTo({top:0,behavior:'smooth'});
 }
 document.addEventListener('submit',e=>{
-  if(e.target.id==='addForm'){e.preventDefault();addStudent($('#newName').value,true)}
+  if(e.target.id==='addForm'){e.preventDefault();addStudent($('#newFirst').value,$('#newLast').value,true)}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newFirst'){e.preventDefault();$('#newLast').focus()}});
 document.addEventListener('change',e=>{
   const k=e.target.dataset.num;if(!k)return;
   const st=setup();let v=parseInt(e.target.value,10);
@@ -714,7 +730,7 @@ let lpT=null,lpFired=false;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-lp]');lpFired=false;if(!el)return;
   lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(x){}
-    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='event')sheet('Super fight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
+    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='event')sheet('Superfight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
 });
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(lpT)}));
 // Glisser vers la gauche = supprimer
@@ -766,7 +782,7 @@ document.addEventListener('click',async e=>{
       startEvent(ev);break}
     case 'res':setResult(v);break;
     case 'undo':{const ev=live();const prev=undo.pop();if(!prev)break;const old=JSON.parse(prev);S.events[old.id]=old;save('events',old.id);render();break}
-    case 'end':{const ev=live();confirmBox('Terminer le super fight ?',ev.fights.some(f=>!f.res)?'Les combats pas encore faits sont retirés.':'', 'Terminer',()=>{
+    case 'end':{const ev=live();confirmBox('Terminer le superfight ?',ev.fights.some(f=>!f.res)?'Les combats pas encore faits sont retirés.':'', 'Terminer',()=>{
         undo.push(JSON.stringify(ev));
         ev.fights=ev.fights.filter(f=>f.res);
         if(ev.format==='tableau'&&ev.br&&!ev.br.champion){/* tableau arrêté avant la fin : pas de vainqueur */}
@@ -775,7 +791,7 @@ document.addEventListener('click',async e=>{
         finish(ev);save('events',ev.id);undo=[];view.tab='history';view.detail=ev.id;render();window.scrollTo(0,0)});break}
     case 'openStudent':view.student=id;render();window.scrollTo(0,0);break;
     case 'backStudents':view.student=null;render();break;
-    case 'renameStudent':askText('Renommer',nm(id),x=>{S.students[id].name=x;save('students',id);render()});break;
+    case 'renameStudent':askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()});break;
     case 'delStudent':delStudent(id);break;
     case 'openEvent':view.tab='history';view.detail=id;render();window.scrollTo(0,0);break;
     case 'backHistory':view.detail=null;render();break;

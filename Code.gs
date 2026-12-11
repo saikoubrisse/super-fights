@@ -1,6 +1,6 @@
 /**
- * SUPER FIGHTS — Les Gaulois MMA
- * Serveur de l'appli (Google Apps Script), relié à la feuille Google Sheets « Super Fights ».
+ * SUPERFIGHTS — Les Gaulois MMA
+ * Serveur de l'appli (Google Apps Script), relié à la feuille Google Sheets « Superfights ».
  *
  * 1. Dans la feuille : Extensions > Apps Script, colle tout ce fichier à la place du contenu.
  * 2. Remplace CODE ci-dessous par un code à toi (il sera demandé une seule fois dans l'appli).
@@ -16,7 +16,7 @@ const CODE = 'change-moi';
 // =======================
 
 const TABLES = {
-  Eleves:      ['id', 'nom', 'ajoute_le'],
+  Eleves:      ['id', 'prenom', 'nom', 'ajoute_le'],
   SuperFights: ['id', 'date', 'discipline', 'format', 'statut', 'nb_eleves', 'equipe_gagnante', 'vainqueur', 'donnees'],
   Combats:     ['super_fight_id', 'date', 'discipline', 'ordre', 'etape', 'bleu', 'rouge', 'resultat'],
   Reglages:    ['cle', 'valeur']
@@ -25,6 +25,7 @@ const TABLES = {
 function setup() {
   if (!CODE || CODE === 'change-moi') throw new Error('Remplace CODE par un code à toi (en haut du script), enregistre, puis relance setup.');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  migrerEleves(ss);
   Object.keys(TABLES).forEach(function (nom) {
     let sh = ss.getSheetByName(nom);
     if (!sh) sh = ss.insertSheet(nom);
@@ -42,7 +43,7 @@ function setup() {
 }
 
 function doGet() {
-  return sortie({ ok: true, appli: 'Super Fights' });
+  return sortie({ ok: true, appli: 'Superfights' });
 }
 
 function doPost(e) {
@@ -58,7 +59,7 @@ function doPost(e) {
       case 'tout': return sortie(tout());
       case 'eleve':
         if (d.suppr) supprimer('Eleves', 'id', d.id);
-        else ecrire('Eleves', 'id', { id: d.id, nom: d.nom, ajoute_le: d.ajoute_le || '' });
+        else ecrire('Eleves', 'id', { id: d.id, prenom: d.prenom != null ? d.prenom : d.nom, nom: d.nom_famille || '', ajoute_le: d.ajoute_le || '' });
         return sortie({ ok: true });
       case 'superfight':
         if (d.suppr) { supprimer('SuperFights', 'id', d.id); supprimer('Combats', 'super_fight_id', d.id); }
@@ -91,13 +92,29 @@ function doPost(e) {
 }
 
 function tout() {
-  const eleves = lire('Eleves').map(function (r) { return { id: r.id, name: r.nom, created: Number(r.ajoute_le) || 0 }; });
+  const eleves = lire('Eleves').map(function (r) { return { id: r.id, first: r.prenom, last: r.nom, name: (r.prenom + ' ' + r.nom).trim(), created: Number(r.ajoute_le) || 0 }; });
   const events = [];
   lire('SuperFights').forEach(function (r) { try { events.push(JSON.parse(r.donnees)); } catch (e) {} });
   const reg = lire('Reglages').find(function (r) { return r.cle === 'app'; });
   let settings = null;
   try { settings = reg ? JSON.parse(reg.valeur) : null; } catch (e) {}
   return { ok: true, eleves: eleves, events: events, settings: settings };
+}
+
+// Ancienne version : une seule colonne « nom » avec prénom et nom ensemble.
+function migrerEleves(ss) {
+  const sh = ss.getSheetByName('Eleves');
+  if (!sh || sh.getLastColumn() < 2) return;
+  const h = sh.getRange(1, 1, 1, 3).getValues()[0];
+  if (h[1] !== 'nom' || h[2] !== 'ajoute_le') return;
+  sh.insertColumnBefore(2);
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  const vals = sh.getRange(2, 3, n, 1).getValues().map(function (r) {
+    const t = String(r[0]).trim(), i = t.indexOf(' ');
+    return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)];
+  });
+  sh.getRange(2, 2, n, 2).setNumberFormat('@').setValues(vals);
 }
 
 /* ---------- Outils feuille ---------- */
