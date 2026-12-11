@@ -93,6 +93,8 @@ header.top{min-height:calc(var(--sat) + 82px)}header.top{margin-bottom:24px!impo
 .mi{width:24px;height:24px;border-radius:50%;background:var(--red);flex:none;position:relative;cursor:pointer}.mi::after{content:"";position:absolute;left:6px;right:6px;top:11px;height:2px;border-radius:1px;background:#fff}
 .chip.edit{position:relative;animation:wig .25s ease-in-out infinite alternate}.chip .bd,.gh .bd{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:700;line-height:1;background:var(--red);box-shadow:0 1px 4px #0004}
 .cta .two{display:flex;gap:10px;max-width:688px;margin:0 auto}.cta .two .btn{flex:1}
+.dh{touch-action:none;-webkit-user-select:none;user-select:none}.hd{width:30px;height:30px;display:grid;place-items:center;color:var(--mute);flex:none;cursor:grab}.hd svg{width:22px;height:22px}
+.dragging{animation:none!important;z-index:30;position:relative;opacity:.92;box-shadow:0 8px 24px #0005;transition:none!important}.dropto{outline:3px solid var(--blue);outline-offset:2px;border-radius:14px}
 h2.hrow{display:flex;justify-content:space-between;align-items:center}
 .fmt em{align-self:flex-start;order:-1;font-style:normal;font-size:11px;font-weight:700;background:var(--card);padding:2px 8px;border-radius:10px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--line);padding:6px 0}
@@ -301,7 +303,8 @@ const hiddenF=d=>discSet(d).hidden||[];
 function suggest(n,d){let k=d&&discSet(d).noDraw?'groupes':n<=4?'poule':'equipes';const h=hiddenF(d);if(h.includes(k)){const v=Object.keys(FORMATS).filter(x=>!h.includes(x));k=v.find(x=>!n||FORMATS[x].min<=n)||v[0]||k}return k}
 const isTeam=ev=>!!ev.teams;
 const FDEF={};Object.keys(FORMATS).forEach(k=>FDEF[k]={t:FORMATS[k].t,d:FORMATS[k].d});
-function applyNames(){const N=S.settings.fmtNames||{};Object.keys(FORMATS).forEach(k=>{FORMATS[k].t=N[k]?.t||FDEF[k].t;FORMATS[k].d=N[k]?.d||FDEF[k].d})}
+function applyNames(){const O=S.settings.fmtOrder;if(O){const ks=[...O.filter(k=>FORMATS[k]),...Object.keys(FORMATS).filter(k=>!O.includes(k))],n={};ks.forEach(k=>n[k]=FORMATS[k]);Object.keys(FORMATS).forEach(k=>delete FORMATS[k]);ks.forEach(k=>FORMATS[k]=n[k])}
+  const N=S.settings.fmtNames||{};Object.keys(FORMATS).forEach(k=>{FORMATS[k].t=N[k]?.t||FDEF[k].t;FORMATS[k].d=N[k]?.d||FDEF[k].d})}
 const fmtName=ev=>FORMATS[ev.format].t+(ev.teams&&ev.format!=='dernier'?' · Bleus contre Rouges':'');
 const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
 function migrate(){
@@ -592,6 +595,8 @@ function render(){
 function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v4.svg" alt="">'}<h1>${esc(title)}</h1>${view.edit?'<button class="chip done" data-act="editDone">Terminé</button>':`<span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span>`}</header>`}
 const MI=(k,id,g)=>`<span class="mi" data-act="minus" data-k="${k}" data-id="${esc(id)}"${g!=null?` data-g="${g}"`:''}></span>`;
 const E=k=>view.edit===k;
+const HD='<span class="hd dh"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16v2H4zm0 4h16v2H4zm0 4h16v2H4z"/></svg></span>';
+const DK=(k,i,whole)=>view.edit?` data-dk="${k}" data-di="${i}"`+(whole?' data-whole="1"':''):'';
 
 // Préparation
 function discOpts(d){const L=S.settings.lastBy&&S.settings.lastBy[d];if(L)return Object.assign(clone(DEF_SET.last.opts),clone(L));const o=Object.assign(clone(DEF_SET.last.opts),clone(S.settings.last.opts));if(discSet(d).noDraw)o.teams=0;return o}
@@ -608,11 +613,11 @@ function setupView(){
   const F=FORMATS[fmt],o=st.opts,team=F.team||(o.teams&&n>=4);
   const ids=Object.keys(S.students).sort(byName);
   let h=top('Superfights');
-  h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map(d=>`<button class="chip ${st.discipline===d?'on':''} ${E('disc')?'edit':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc" data-ed="disc" data-id="${esc(d)}">${esc(d)}${E('disc')&&S.settings.disciplines.length>1?MI('disc',d).replace('class="mi"','class="bd mi"'):''}</button>`).join('')}<button class="chip plus" data-act="addDisc" aria-label="Ajouter une discipline">+</button></div>`;
+  h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map((d,i)=>`<button${E('disc')?DK('disc',i,1):''} class="chip ${st.discipline===d?'on':''} ${E('disc')?'edit dh':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc" data-ed="disc" data-id="${esc(d)}">${esc(d)}${E('disc')&&S.settings.disciplines.length>1?MI('disc',d).replace('class="mi"','class="bd mi"'):''}</button>`).join('')}<button class="chip plus" data-act="addDisc" aria-label="Ajouter une discipline">+</button></div>`;
   const prev=st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id)).join(', ');
   h+=`<h2>Présents</h2><button class="pick" data-act="openPresent"><span class="grow"><b>${n} élève${n>1?'s':''}</b><span class="sub">${esc(prev)}</span></span>${CHEV}</button>`;
   h+=`<h2>Format</h2>`;
-  h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f])=>ed?`<button class="fmt edit ${hid.includes(k)?'off':''}" data-ed="fmt" data-id="${k}"><span class="bd" data-act="minus" data-k="fmt" data-id="${k}">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}"  data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
+  h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f],i)=>ed?`<button class="fmt edit dh ${hid.includes(k)?'off':''}" data-ed="fmt" data-id="${k}"${DK('fmt',i,1)}><span class="bd" data-act="minus" data-k="fmt" data-id="${k}">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}"  data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
   h+=`<h2>Réglages</h2><div>`;
   if(!F.team)h+=opt('Bleus contre Rouges',sw('teams',o.teams));
   if(fmt==='equipes'||fmt==='poule'||fmt==='groupes')h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
@@ -692,7 +697,7 @@ function liveView(ev){
     ${ev.noDraw?'':'<button class="nul" data-act="res" data-v="nul">Match nul</button>'}</div>`;
   }
   if(ev.format==='tableau'&&ev.br){const r=curRound(ev),by=ev.br.bye[r];if(by)h+=`<p class="sub">Qualifié d’office ce tour : ${esc(nm(by))}</p>`}
-  if(pend.length>1)h+=`<h2>À suivre</h2><div class="list">${pend.slice(1).map((f,i)=>`<button class="q ${f.isNew?'new':''}" style="animation-delay:${i*.18}s" data-act="qmenu" data-id="${f.id}" data-lp="queue">${ev.format==='groupes'&&!f.stage&&label(ev,f)?`<span class="gl">${esc(label(ev,f))}</span>`:''}<span class="n">${E('queue')?MI('fight',f.id):i+2}</span><span class="a">${esc(nm(f.a))}</span><span class="x">${f.stage?esc(label(ev,f)).replace('finale','fin.'):'VS'}</span><span class="b">${esc(nm(f.b))}</span></button>`).join('')}</div>`;
+  if(pend.length>1)h+=`<h2>À suivre</h2><div class="list">${pend.slice(1).map((f,i)=>`<button class="q ${f.isNew?'new':''}" style="animation-delay:${i*.18}s" data-act="qmenu" data-id="${f.id}" data-lp="queue"${E('queue')?DK('fight',i+1):''}>${ev.format==='groupes'&&!f.stage&&label(ev,f)?`<span class="gl">${esc(label(ev,f))}</span>`:''}<span class="n">${E('queue')?MI('fight',f.id):i+2}</span><span class="a">${esc(nm(f.a))}</span><span class="x">${f.stage?esc(label(ev,f)).replace('finale','fin.'):'VS'}</span><span class="b">${esc(nm(f.b))}</span>${E('queue')?HD:''}</button>`).join('')}</div>`;
   if(ev.format==='poule'){h+=`<h2>Classement</h2>`+rankTable(ev)}
   if(ev.format==='groupes')h+=groupTables(ev);
   const done=ev.fights.filter(f=>f.res);
@@ -736,7 +741,7 @@ function discView(d){
   const hid=ds.hidden||[];
   h+=`<h2>Formats</h2>`+Object.entries(FORMATS).map(([k,f])=>`<div class="opt"><label>${f.t}</label><button class="sw ${hid.includes(k)?'':'on'}" data-act="discFmt" data-id="${k}" aria-pressed="${!hid.includes(k)}" aria-label="Afficher"></button></div>`).join('');
   h+=`<h2>Façons de gagner</h2><form class="field" id="methForm"><input id="newMeth" placeholder="Nouvelle façon de gagner" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>`;
-  h+=`<div class="list mt">${M.length?M.map((m,i)=>`<div class="swr" data-sw="method" data-id="${i}"><div class="row" data-lp="methods" data-ed="method" data-id="${i}">${E('methods')?MI('method',i):''}<span class="grow">${esc(m)}</span></div></div>`).join(''):'<div class="empty">Victoire sans précision</div>'}</div>`;
+  h+=`<div class="list mt">${M.length?M.map((m,i)=>`<div class="swr" data-sw="method" data-id="${i}"${E('methods')?DK('method',i):''}><div class="row" data-lp="methods" data-ed="method" data-id="${i}">${E('methods')?MI('method',i):''}<span class="grow">${esc(m)}</span>${E('methods')?HD:''}</div></div>`).join(''):'<div class="empty">Victoire sans précision</div>'}</div>`;
   return h;
 }
 function setDisc(d,o){const st=S.settings;st.disc=st.disc||{};st.disc[d]=Object.assign({methods:[],noDraw:false},st.disc[d]||{},o);save('config','main')}
@@ -756,7 +761,7 @@ function groupsView(ev){
   const inG=new Set(ev.groups.flatMap(g=>g.members)),free=ev.players.filter(p=>!inG.has(p)).sort(byName);
   let h=top('Groupes','cancelGroups');
   if(free.length)h+=`<p class="sub">Sans groupe : ${esc(free.map(nm).join(', '))}</p>`;
-  h+=ev.groups.map((g,i)=>`<div class="grp"><button class="gh" data-lp="groups" data-ed="group" data-g="${i}" style="position:relative">${E('groups')?MI('group','',i):''}<span class="grow" style="${E('groups')?'margin-left:10px':''}">${esc(g.name)}</span><span class="sub">${g.members.length}</span></button>
+  h+=ev.groups.map((g,i)=>`<div class="grp"${E('groups')?DK('group',i):''}><button class="gh" data-lp="groups" data-ed="group" data-g="${i}" style="position:relative">${E('groups')?MI('group','',i):''}<span class="grow" style="${E('groups')?'margin-left:10px':''}">${esc(g.name)}</span><span class="sub">${g.members.length}</span>${E('groups')?HD:''}</button>
     ${g.members.length?`<div class="list">${g.members.map(p=>`<div class="swr" data-sw="gmember" data-g="${i}" data-id="${p}"><div class="row" data-lp="groups">${E('groups')?MI('gmember',p,i):''}<span class="grow ${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</span></div></div>`).join('')}</div>`:''}
     ${g.members.length>=3?`<div class="seg big v">${[['tous',FORMATS.poule.t],...(g.members.length>=4?[['gg',FORMATS.equipes.t]]:[]),['tab',FORMATS.tableau.t]].map(([x,l])=>`<button class="${gMode(g)===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
     ${free.length?`<button class="btn ghost wide" data-act="gAdd" data-g="${i}">Ajouter</button>`:''}</div>`).join('');
@@ -1000,7 +1005,7 @@ document.addEventListener('change',e=>{
 // Appui long
 let lpT=null,lpFired=false;
 document.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('[data-lp]');lpFired=false;if(!el)return;
+  const el=e.target.closest('[data-lp]');lpFired=false;if(!el)return;if(view.edit&&el.dataset.lp===view.edit)return;
   lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(x){}
     const k=el.dataset.lp;
     if(k==='result'){editResult(el.dataset.ev,el.dataset.id);return}
@@ -1009,7 +1014,7 @@ document.addEventListener('pointerdown',e=>{
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(lpT)}));
 // Glisser vers la gauche = supprimer
 let swp=null,swiped=false;
-document.addEventListener('touchstart',e=>{const w=e.target.closest('.swr');if(!w){swp=null;return}const t=e.touches[0];swp={w,row:w.firstElementChild,x:t.clientX,y:t.clientY,dx:0,on:false}},{passive:true});
+document.addEventListener('touchstart',e=>{if(view.edit){swp=null;return}const w=e.target.closest('.swr');if(!w){swp=null;return}const t=e.touches[0];swp={w,row:w.firstElementChild,x:t.clientX,y:t.clientY,dx:0,on:false}},{passive:true});
 document.addEventListener('touchmove',e=>{if(!swp)return;const t=e.touches[0],dx=t.clientX-swp.x,dy=t.clientY-swp.y;
   if(!swp.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){swp=null;return}
     if(dx<-10&&Math.abs(dx)>Math.abs(dy)){swp.on=true;clearTimeout(lpT);swp.row.style.transition='none'}}
@@ -1018,11 +1023,46 @@ document.addEventListener('touchend',()=>{if(!swp)return;const s=swp;swp=null;if
   swiped=true;setTimeout(()=>swiped=false,400);
   s.row.style.transition='';s.row.style.transform='';
   if(s.dx<-90){const id=s.w.dataset.id;const k=s.w.dataset.sw;if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();M.splice(+id,1);setDisc(d,{methods:M});render();return}if(k==='gmember'){const g=view.pending.groups[+s.w.dataset.g];g.members=g.members.filter(p=>p!==id);render();return}k==='event'?delEvent(id):k==='present'?unpresent(id):delStudent(id)}});
+// Déplacer en mode modification
+let drg=null,dragged=false;
+function moveItem(k,i,j){
+  const mv=a=>{const [x]=a.splice(i,1);a.splice(j,0,x);return a};
+  if(k==='disc'){mv(S.settings.disciplines);save('config','main')}
+  else if(k==='fmt'){const o=Object.keys(FORMATS);mv(o);S.settings.fmtOrder=o;applyNames();save('config','main')}
+  else if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();mv(M);setDisc(d,{methods:M})}
+  else if(k==='group'){mv(view.pending.groups)}
+  else if(k==='fight'){const ev=live();const done=ev.fights.filter(f=>f.res),pend=ev.fights.filter(f=>!f.res);undo.push(JSON.stringify(ev));mv(pend);ev.fights=done.concat(pend);save('events',ev.id)}
+  render();
+}
+document.addEventListener('pointerdown',e=>{
+  if(!view.edit||e.target.closest('.mi,[data-act=minus]'))return;
+  const h=e.target.closest('.dh');if(!h)return;
+  const it=h.closest('[data-dk]');if(!it)return;
+  if(!it.dataset.whole&&!e.target.closest('.hd'))return;
+  const sibs=[...it.parentElement.children].filter(x=>x.dataset.dk===it.dataset.dk);
+  drg={it,k:it.dataset.dk,i:+it.dataset.di,x:e.clientX,y:e.clientY,on:false,sibs,t:null,id:e.pointerId,h};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drg||e.pointerId!==drg.id)return;
+  const dx=e.clientX-drg.x,dy=e.clientY-drg.y;
+  if(!drg.on){if(Math.abs(dx)+Math.abs(dy)<8)return;drg.on=true;clearTimeout(lpT);drg.it.classList.add('dragging');try{drg.h.setPointerCapture(drg.id)}catch(x){}}
+  e.preventDefault();
+  drg.it.style.transform=`translate(${dx}px,${dy}px)`;
+  const t=drg.sibs.find(x=>{if(x===drg.it)return false;const r=x.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
+  if(t!==drg.t){if(drg.t)drg.t.classList.remove('dropto');drg.t=t;if(t)t.classList.add('dropto')}
+},{passive:false});
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,e=>{
+  if(!drg||e.pointerId!==drg.id)return;const d=drg;drg=null;
+  if(!d.on)return;
+  dragged=true;setTimeout(()=>dragged=false,350);lpFired=false;
+  d.it.classList.remove('dragging');d.it.style.transform='';if(d.t)d.t.classList.remove('dropto');
+  if(n==='pointerup'&&d.t)moveItem(d.k,d.i,+d.t.dataset.di);
+}));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-lp]'))e.preventDefault()});
 
 document.addEventListener('click',async e=>{
   if(lpFired){lpFired=false;e.preventDefault();return}
-  if(swiped){e.preventDefault();return}
+  if(swiped||dragged){e.preventDefault();return}
   if(view.edit){
     const m=e.target.closest('[data-act=minus]');if(m){e.preventDefault();minus(m.dataset.k,m.dataset.id,m.dataset.g);return}
     const t=e.target.closest('[data-ed]');if(t&&(!t.dataset.lp||t.dataset.lp===view.edit)){e.preventDefault();editTap(t.dataset.ed,t.dataset.id,t.dataset.g);return}
@@ -1042,14 +1082,14 @@ document.addEventListener('click',async e=>{
     case 'unpresent':unpresent(id);break;
     case 'openPresent':view.sub='present';render();window.scrollTo(0,0);break;
     case 'closePresent':view.sub=null;render();window.scrollTo(0,0);break;
-    case 'addDisc':askText('Nouvelle discipline','',x=>{if(!S.settings.disciplines.includes(x)){S.settings.disciplines.push(x);S.settings.disciplines.sort((p,q)=>p.localeCompare(q,'fr'))}setup().discipline=x;save('config','main');render()});break;
+    case 'addDisc':askText('Nouvelle discipline','',x=>{if(!S.settings.disciplines.includes(x)){S.settings.disciplines.push(x)}setup().discipline=x;save('config','main');render()});break;
     case 'toggle':{const s=setup();const i=s.present.indexOf(id);i>=0?s.present.splice(i,1):s.present.push(id);if(s.format&&s.present.length<FORMATS[s.format].min)s.format=null;
       if(view.sub==='present'){b.classList.toggle('on',i<0);const n=s.present.length,c=$('.cta .btn');if(c)c.textContent=`Valider · ${n} présent${n>1?'s':''}`;break}
       render();break}
     case 'fmt':setup().format=v;render();break;
     case 'editDone':view.edit=null;render();break;
     case 'closeDisc':view.sub=null;view.ddisc=null;render();window.scrollTo(0,0);break;
-    case 'discRename':{const d=view.ddisc,L=S.settings.disciplines,st=S.settings;askText('Renommer',d,v=>{if(v===d||L.includes(v))return;const i=L.indexOf(d);if(i>=0)L[i]=v;if(st.disc&&st.disc[d]){st.disc[v]=st.disc[d];delete st.disc[d]}if(st.lastBy&&st.lastBy[d]){st.lastBy[v]=st.lastBy[d];delete st.lastBy[d]}if(view.setup&&view.setup.discipline===d)view.setup.discipline=v;L.sort((a,b)=>a.localeCompare(b,'fr'));view.ddisc=v;save('config','main');render()});break}
+    case 'discRename':{const d=view.ddisc,L=S.settings.disciplines,st=S.settings;askText('Renommer',d,v=>{if(v===d||L.includes(v))return;const i=L.indexOf(d);if(i>=0)L[i]=v;if(st.disc&&st.disc[d]){st.disc[v]=st.disc[d];delete st.disc[d]}if(st.lastBy&&st.lastBy[d]){st.lastBy[v]=st.lastBy[d];delete st.lastBy[d]}if(view.setup&&view.setup.discipline===d)view.setup.discipline=v;view.ddisc=v;save('config','main');render()});break}
     case 'discFmt':{const d=view.ddisc,h=hiddenF(d).slice(),i=h.indexOf(id);if(i>=0)h.splice(i,1);else{if(Object.keys(FORMATS).length-h.length<=1)break;h.push(id)}setDisc(d,{hidden:h});render();break}
     case 'discNul':{const d=view.ddisc;setDisc(d,{noDraw:!discSet(d).noDraw});render();break}
     case 'fmtToggle':{const d=setup().discipline,st2=S.settings;st2.disc=st2.disc||{};const o=st2.disc[d]=Object.assign({methods:[],noDraw:false},st2.disc[d]||{});const h=o.hidden=(o.hidden||[]).slice();const i=h.indexOf(v);
@@ -1109,7 +1149,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-27';
+const APP_V='2026-12-11-28';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
