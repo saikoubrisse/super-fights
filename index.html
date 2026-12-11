@@ -85,7 +85,7 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .fmt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--blueb)}
 .fmt.on b{color:var(--blue)}
 .fmt:disabled{opacity:.35}
-.fmt.off{opacity:.45;border-style:dashed}.fmt .bd{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:700;line-height:1;background:var(--red);box-shadow:0 1px 4px #0004}.fmt.off .bd{background:var(--blue)}.fmt.edit{animation:wig .25s ease-in-out infinite alternate}@keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+.fmt.off{opacity:.45;border-style:dashed}.fmt .bd{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:700;line-height:1;background:var(--red);box-shadow:0 1px 4px #0004}.fmt.off .bd{background:var(--blue)}.fmt.edit{animation:wig .25s ease-in-out infinite alternate}#app.editing .cta:not(.edcta){display:none}#app.editing [data-dk][data-whole]:not(.fmt){animation:wig .25s ease-in-out infinite alternate}#app.editing [data-dk][data-whole]:nth-child(even){animation-delay:-.12s}#app.editing .mi{animation:mip .3s ease both}@keyframes mip{from{transform:scale(0)}to{transform:none}}#hapl{position:fixed;left:-100px;top:0;opacity:0;pointer-events:none}@keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
 button.chip.plus{width:40px;padding:0;justify-content:center;font-size:24px;font-weight:500}
 .seg.v{flex-direction:column}.seg.big.v button{flex:none;height:48px;border-left:0;border-top:1px solid var(--line)}.seg.big.v button:first-child{border-top:0}
 header.top{min-height:calc(var(--sat) + 82px)}header.top{margin-bottom:24px!important}header.top+*{margin-top:0!important}
@@ -593,7 +593,8 @@ function render(){
   if(view.tab==='event'){const ev=live();h=ev?liveView(ev):view.sub==='present'?presentView():view.sub==='pick'?pickView():view.sub==='pins'&&view.setup?pinsView():view.sub==='teams'&&view.pending?teamsView(view.pending):view.sub==='groups'&&view.pending?groupsView(view.pending):view.sub==='gpick'&&view.pending?gpickView(view.pending):view.sub==='disc'&&view.ddisc?discView(view.ddisc):setupView()}
   else if(view.tab==='students')h=view.student?studentView(view.student):studentsView();
   else h=view.detail?detailView(S.events[view.detail]):historyView();
-  app.innerHTML=h;
+  if(view.edit)h+='<div class="cta edcta"><button class="btn wide" data-act="editDone">Terminé</button></div>';
+  app.innerHTML=h;app.classList.toggle('editing',!!view.edit);
   const pk=[view.tab,view.sub,view.detail,view.student,!!live()].join('|');
   if(pk!==lastPage){app.classList.remove('pg');void app.offsetWidth;app.classList.add('pg');lastPage=pk}else app.classList.remove('pg');
   // les nouveaux combats n'animent qu'une fois
@@ -1036,13 +1037,15 @@ document.addEventListener('change',e=>{
 let lpT=null,lpFired=false;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-lp]');lpFired=false;if(!el)return;if(view.edit&&el.dataset.lp===view.edit)return;
-  lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(x){}
+  lpT=setTimeout(()=>{lpFired=true;haptic();
     const k=el.dataset.lp;
     if(k==='result'){editResult(el.dataset.ev,el.dataset.id);return}
     if(k==='bout'){fightMenu(el.dataset.id);return}
     view.edit=k;render()},550);
 });
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(lpT)}));
+// Petite vibration : navigator.vibrate (Android) ; sur iPhone, l'interrupteur système (iOS 18+) donne un retour haptique
+function haptic(){try{if(navigator.vibrate)navigator.vibrate(12)}catch(x){}let l=document.getElementById('hapl');if(!l){l=document.createElement('label');l.id='hapl';l.innerHTML='<input type="checkbox" switch>';document.body.appendChild(l)}try{l.click()}catch(x){}}
 // Glisser vers la gauche = supprimer
 let swp=null,swiped=false;
 document.addEventListener('touchstart',e=>{if(view.edit){swp=null;return}const w=e.target.closest('.swr');if(!w){swp=null;return}const t=e.touches[0];swp={w,row:w.firstElementChild,x:t.clientX,y:t.clientY,dx:0,on:false}},{passive:true});
@@ -1098,6 +1101,7 @@ document.addEventListener('click',async e=>{
     const m=e.target.closest('[data-act=minus]');if(m){e.preventDefault();minus(m.dataset.k,m.dataset.id,m.dataset.g);return}
     const t=e.target.closest('[data-ed]');if(t&&(!t.dataset.lp||t.dataset.lp===view.edit)){e.preventDefault();editTap(t.dataset.ed,t.dataset.id,t.dataset.g);return}
     const x=e.target.closest('[data-act],[data-tab]');if(x&&x.dataset.act!=='editDone')view.edit=null;
+    else if(!x&&document.contains(e.target)&&!e.target.closest('input,textarea,select,label,.dh,[data-ed],[data-lp],#sheet,#ov')){view.edit=null;render();return}
   }
   const t=e.target.closest('[data-tab]');
   if(t){view.edit=null;view.tab=t.dataset.tab;view.detail=null;view.student=null;if(['pins','present','pick','disc'].includes(view.sub))view.sub=null;render();window.scrollTo(0,0);return}
@@ -1182,7 +1186,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-34';
+const APP_V='2026-12-11-35';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
