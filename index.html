@@ -2,12 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Superfights</title>
 <meta name="claude:search" content="Application pour organiser des superfights de club en grappling, lutte ou autre discipline : liste d'élèves, tirage au sort animé des équipes Bleus et Rouges, formats équipes, dernier debout, tableau à élimination et poule. On saisit les gagnants combat par combat, l'app enchaîne les tours et garde l'historique et les fiches des élèves. Design épuré façon application mobile, coins bleu et rouge comme en MMA.">
-<link rel="icon" type="image/svg+xml" href="icon-v3.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v3.png">
-<link rel="apple-touch-icon" href="apple-touch-icon-v3.png">
+<link rel="icon" type="image/svg+xml" href="icon-v4.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v4.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v4.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Superfights">
@@ -22,6 +22,7 @@
 --acc:light-dark(#1a5fd0,#3b78e7);--acci:#ffffff;--B:#1a5fd0;--R:#d0271d;--duel:linear-gradient(115deg,var(--B) 0 50%,var(--R) 50% 100%);--ok:light-dark(#137333,#81c995)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body,button,a,input{touch-action:manipulation}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Roboto Flex",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:10}
@@ -91,6 +92,8 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .seg button{height:40px;padding:0 12px;font-size:14px;font-weight:500;border-left:1px solid var(--line)}
 .seg button:first-child{border-left:0}
 .seg button.on{background:var(--acc);color:var(--acci)}
+.opt.col{flex-direction:column;align-items:stretch;gap:8px;padding:12px 0}
+.seg.big{width:100%}.seg.big button{flex:1;height:52px;font-size:17px;font-weight:700}
 .seg.t button.on.B{background:var(--B);color:#fff}.seg.t button.on.R{background:var(--R);color:#fff}
 .sw{width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .15s}
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px #0003}
@@ -463,7 +466,7 @@ function render(){
   // les nouveaux combats n'animent qu'une fois
   const ev=live();if(ev&&ev.fights.some(f=>f.isNew)){ev.fights.forEach(f=>delete f.isNew)}
 }
-function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v3.svg" alt="">'}<h1 style="${back?'font-size:24px;flex:1':''}">${esc(title)}</h1><span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span></header>`}
+function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v4.svg" alt="">'}<h1 style="${back?'font-size:24px;flex:1':''}">${esc(title)}</h1><span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span></header>`}
 
 // Préparation
 function setup(){
@@ -484,17 +487,17 @@ function setupView(){
   h+=`<h2>Réglages</h2><div>`;
   if(!F.team)h+=opt('Bleus contre Rouges',sw('teams',o.teams));
   if(fmt==='equipes'||fmt==='poule')h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
-  if(fmt==='tableau'){h+=opt('Match nul',seg('drawRule',[['aucun','Aucun ne passe'],['tirage','Tirage au sort']],o.drawRule));h+=opt('Repêchage',sw('repechage',o.repechage));h+=opt('Petite finale',sw('petiteFinale',o.petiteFinale))}
+  if(fmt==='tableau'){h+=`<div class="opt col"><label>Match nul dans le tableau</label>${seg('drawRule',[['aucun','Aucun ne passe'],['tirage','Tirage au sort']],o.drawRule,'big')}</div>`;h+=opt('Repêchage',sw('repechage',o.repechage));h+=opt('Petite finale',sw('petiteFinale',o.petiteFinale))}
   if(fmt==='poule'&&n>=5)h+=opt('Finale des deux premiers',sw('finale',o.finale));
   if(fmt==='dernier')h+=opt('Victoires d’affilée maximum',`<input class="num" type="number" inputmode="numeric" min="0" placeholder="Sans" data-num="limit" value="${o.limit||''}">`);
-  if(team&&fmt!=='tableau')h+=opt('Égalité entre équipes',seg('tie',[['egalite','Acceptée'],['decisif','Combat décisif']],o.tie));
-  if(fmt!=='dernier')h+=opt('Points : victoire 2, nul',seg('drawPts',[[1,'1'],[0,'0']],o.drawPts));
+  if(team&&fmt!=='tableau')h+=`<div class="opt col"><label>Égalité entre équipes</label>${seg('tie',[['egalite','Acceptée'],['decisif','Combat décisif']],o.tie,'big')}</div>`;
+  if(fmt!=='dernier')h+=`<div class="opt col"><label>Un match nul rapporte</label>${seg('drawPts',[[1,'1 point'],[0,'0 point']],o.drawPts,'big')}</div>`;
   h+=`</div><div class="cta"><button class="btn wide fight" data-act="start" ${n<2||n<F.min?'disabled':''}>${team?'Composer les équipes':'Tirage au sort'}</button></div>`;
   return h;
 }
 const opt=(l,c)=>`<div class="opt"><label>${l}</label>${c}</div>`;
 const sw=(k,v)=>`<button class="sw ${v?'on':''}" data-act="opt" data-k="${k}" data-v="${v?0:1}" aria-pressed="${!!v}" aria-label="Activer"></button>`;
-const seg=(k,arr,v)=>`<div class="seg">${arr.map(([x,l])=>`<button class="${String(v)===String(x)?'on':''}" data-act="opt" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
+const seg=(k,arr,v,cls)=>`<div class="seg ${cls||''}">${arr.map(([x,l])=>`<button class="${String(v)===String(x)?'on':''}" data-act="opt" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
 
 const norm=x=>String(x).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function presentView(){
@@ -852,7 +855,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-16';
+const APP_V='2026-12-11-17';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
