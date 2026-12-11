@@ -100,7 +100,9 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .team.B{background:var(--blueb)}.team.R{background:var(--redb)}
 .team h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between}
 .B h3,.tB{color:var(--blue)}.R h3,.tR{color:var(--red)}
-.pill{display:block;width:100%;text-align:left;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;font-weight:500;animation:pop .35s ease}
+.pill{display:block;width:100%;text-align:left;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;font-weight:500;animation:fly .45s cubic-bezier(.2,1.4,.4,1) both}
+.B .pill{--fx:60px}.R .pill{--fx:-60px}
+@keyframes fly{from{transform:translateX(var(--fx)) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 .score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:8px 0 16px}
 .score div{border-radius:16px;padding:12px;text-align:center}
@@ -521,7 +523,7 @@ function pinsView(){
 }
 function teamsView(ev){
   let h=top('Équipes','cancelPins');
-  h+=`<div class="teams">${['B','R'].map(t=>{const m=ev.players.filter(p=>ev.teams[p]===t);return `<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span><span>${m.length}</span></h3>${(ev.format==='dernier'?ev.order[t]:m).map((p,i)=>`<button class="pill" style="animation:none" data-act="swap" data-id="${p}">${ev.format==='dernier'?`<span class="sub">${i+1}.</span> `:''}${esc(nm(p))}</button>`).join('')}</div>`}).join('')}</div>
+  h+=`<div class="teams">${['B','R'].map(t=>{const m=ev.players.filter(p=>ev.teams[p]===t);return `<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span><span>${m.length}</span></h3>${(ev.format==='dernier'?ev.order[t]:m).map((p,i)=>`<button class="pill" style="${view.anim&&p in view.anim?`animation-delay:${(view.anim[p]*0.09).toFixed(2)}s`:'animation:none'}" data-act="swap" data-id="${p}">${ev.format==='dernier'?`<span class="sub">${i+1}.</span> `:''}${esc(nm(p))}</button>`).join('')}</div>`}).join('')}</div>
   <div class="actions"><button class="btn ghost" data-act="redraw">Refaire le tirage</button><button class="btn fight" data-act="go">C’est parti</button></div>`;
   return h;
 }
@@ -672,20 +674,15 @@ async function roll(cap,names,final,cls,ms){
 }
 function hideOv(){$('#ov').className='';$('#ov').innerHTML='';skip=false}
 
-async function drawTeams(st){
+function drawTeams(st){
   const ids=st.present.slice();
   const teams={};ids.forEach(p=>{if(st.pins[p])teams[p]=st.pins[p]});
-  const free=shuffle(ids.filter(p=>!teams[p]));
-  const names=ids.map(nm);
-  for(const p of free){
+  for(const p of shuffle(ids.filter(p=>!teams[p]))){
     const nb=ids.filter(x=>teams[x]==='B').length,nr=ids.filter(x=>teams[x]==='R').length;
-    const t=nb<nr?'B':nr<nb?'R':pick(['B','R']);
-    teams[p]=t;
-    await roll('Tirage des équipes',names,nm(p),t,900);
-    const ov=$('#ov .cap');if(ov)ov.textContent=t==='B'?'Chez les Bleus':'Chez les Rouges';
-    if(!skip)await sleep(500);
+    teams[p]=nb<nr?'B':nr<nb?'R':pick(['B','R']);
   }
-  hideOv();
+  // ordre d'arrivée des noms dans l'animation
+  view.anim={};shuffle(ids).forEach((p,i)=>view.anim[p]=i);
   return teams;
 }
 function newEvent(st,teams){
@@ -703,7 +700,7 @@ async function startEvent(ev){
   view.setup=null;view.sub=null;
   // dévoilement de l'ordre des combats
   const f=ev.fights.filter(x=>!x.res);
-  if(f.length){await roll('Premier combat',ev.players.map(nm),nm(f[0].a)+' contre '+nm(f[0].b),'',1400);hideOv()}
+  if(f.length){await roll('Premier combat',ev.players.map(nm),nm(f[0].a)+' contre '+nm(f[0].b),'',900);hideOv()}
   render();
 }
 
@@ -825,10 +822,10 @@ document.addEventListener('click',async e=>{
     case 'cancelPins':view.sub=null;render();break;
     case 'drawTeams':case 'redraw':{
       const s=view.setup;
-      const teams=await drawTeams(s);
+      const teams=drawTeams(s);
       const ev=newEvent(s,teams);
       view.pending=ev;view.sub='teams';
-      $('#app').innerHTML=teamsView(ev);window.scrollTo(0,0);break}
+      $('#app').innerHTML=teamsView(ev);view.anim=null;window.scrollTo(0,0);break}
     case 'swap':{const ev=view.pending;ev.teams[id]=ev.teams[id]==='B'?'R':'B';
       if(ev.order){['B','R'].forEach(t=>ev.order[t]=ev.order[t].filter(p=>p!==id));ev.order[ev.teams[id]].push(id)}
       $('#app').innerHTML=teamsView(ev);break}
@@ -855,7 +852,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-15';
+const APP_V='2026-12-11-16';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
