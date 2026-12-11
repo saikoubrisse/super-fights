@@ -152,7 +152,7 @@ td{padding:10px 6px;border-top:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 td:nth-child(2),th:nth-child(2){text-align:left}
 .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
-.actions .btn{flex:1}
+.actions .btn{flex:1}.actions.live{display:grid;grid-template-columns:1fr 1fr}.actions.live .btn{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.actions.live .full{grid-column:1/-1}
 .win{border-radius:20px;padding:22px 18px;text-align:center;margin:8px 0 16px}
 .win.B{background:var(--B);color:#fff}.win.R{background:var(--R);color:#fff}.win.E{background:var(--card)}
 .win.D{background:var(--duel);color:#fff}
@@ -709,7 +709,8 @@ function liveView(ev){
   if(ev.format==='groupes')h+=groupTables(ev);
   const done=ev.fights.filter(f=>f.res);
   if(done.length)h+=`<h2>Résultats</h2>`+resultsList(ev,done.slice().reverse());
-  h+=`<div class="actions">${pend.length>1&&ev.format!=='dernier'?'<button class="btn ghost" data-act="redrawRound">Nouveau tirage</button>':''}${undo.length?'<button class="btn ghost" data-act="undo">Annuler le dernier résultat</button>':''}<button class="btn ghost" data-act="end">Terminer</button></div>`;
+  {const rd=pend.length>1&&ev.format!=='dernier';
+  h+=`<div class="actions live">${rd?'<button class="btn ghost" data-act="redrawRound">Nouveau tirage</button>':''}<button class="btn ghost${rd?'':' full'}" data-act="end">Terminer</button>${undo.length?'<button class="btn ghost full" data-act="undo">Annuler le dernier résultat</button>':''}</div>`}
   return h;
 }
 function resultsList(ev,arr){
@@ -1181,7 +1182,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-33';
+const APP_V='2026-12-11-34';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
