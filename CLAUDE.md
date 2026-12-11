@@ -5,6 +5,7 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 ## Technique
 - Un seul fichier `index.html`, JavaScript sans framework, hébergé sur GitHub Pages (branche `main`, racine).
 - Données : cache dans le navigateur + synchronisation avec la feuille Google Sheets « Superfights » via Apps Script (`Code.gs`, déployé par Saïkou ; URL dans `API_URL`). Un code d'accès est demandé une fois par appareil. Si Code.gs change, Saïkou doit le recoller et faire Déployer > Gérer les déploiements > Nouvelle version.
+- À chaque publication, augmenter `APP_V` dans index.html : l'app compare avec la version en ligne et se recharge toute seule (sinon l'iPhone garde l'ancienne en cache).
 - Une copie existe aussi en page Claude (artifact « Superfights ») utilisée pour la première séance du 11/12/2026.
 
 ## Règles de Saïkou
