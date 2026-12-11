@@ -95,6 +95,7 @@ header.top{min-height:calc(var(--sat) + 82px)}header.top{margin-bottom:24px!impo
 .cta .two{display:flex;gap:10px;max-width:688px;margin:0 auto}.cta .two .btn{flex:1}
 .dh{touch-action:none;-webkit-user-select:none;user-select:none}.hd{width:30px;height:30px;display:grid;place-items:center;color:var(--mute);flex:none;cursor:grab}.hd svg{width:22px;height:22px}
 .dragging{animation:none!important;z-index:30;position:relative;opacity:.92;box-shadow:0 8px 24px #0005;transition:none!important}.dropto{outline:3px solid var(--blue);outline-offset:2px;border-radius:14px}
+.seg.tm button.on:last-child{background:var(--duel);color:#fff;font-style:italic}
 h2.hrow{display:flex;justify-content:space-between;align-items:center}
 .fmt em{align-self:flex-start;order:-1;font-style:normal;font-size:11px;font-weight:700;background:var(--card);padding:2px 8px;border-radius:10px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--line);padding:6px 0}
@@ -616,10 +617,10 @@ function setupView(){
   h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map((d,i)=>`<button${E('disc')?DK('disc',i,1):''} class="chip ${st.discipline===d?'on':''} ${E('disc')?'edit dh':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc" data-ed="disc" data-id="${esc(d)}">${esc(d)}${E('disc')&&S.settings.disciplines.length>1?MI('disc',d).replace('class="mi"','class="bd mi"'):''}</button>`).join('')}<button class="chip plus" data-act="addDisc" aria-label="Ajouter une discipline">+</button></div>`;
   const prev=st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id)).join(', ');
   h+=`<h2>Présents</h2><button class="pick" data-act="openPresent"><span class="grow"><b>${n} élève${n>1?'s':''}</b><span class="sub">${esc(prev)}</span></span>${CHEV}</button>`;
+  h+=`<h2>Équipes</h2>`+(F.team?`<div class="seg big tm"><button disabled>Chacun pour soi</button><button class="on">Bleus contre Rouges</button></div>`:seg('teams',[[0,'Chacun pour soi'],[1,'Bleus contre Rouges']],o.teams?1:0,'big tm'));
   h+=`<h2>Format</h2>`;
   h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f],i)=>ed?`<button class="fmt edit dh ${hid.includes(k)?'off':''}" data-ed="fmt" data-id="${k}"${DK('fmt',i,1)}><span class="bd" data-act="minus" data-k="fmt" data-id="${k}">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}"  data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
   h+=`<h2>Réglages</h2><div>`;
-  if(!F.team)h+=opt('Bleus contre Rouges',sw('teams',o.teams));
   if(fmt==='equipes'||fmt==='poule'||fmt==='groupes')h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
   if(fmt==='tableau'){h+=`<div class="opt col"><label>Match nul dans le tableau</label>${seg('drawRule',[['aucun','Aucun ne passe'],['tirage','Tirage au sort']],o.drawRule,'big')}</div>`;h+=opt('Repêchage',sw('repechage',o.repechage));h+=opt('Petite finale',sw('petiteFinale',o.petiteFinale))}
   if(fmt==='poule'&&n>=5)h+=opt('Finale des deux premiers',sw('finale',o.finale));
@@ -1149,7 +1150,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-28';
+const APP_V='2026-12-11-29';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -1158,9 +1159,12 @@ function checkUpdate(){
   }).catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
-(function(){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';document.body.appendChild(d);const h=d.offsetHeight;d.remove();
+function fixSat(){const R=document.documentElement;R.style.removeProperty('--sat');
+  const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';document.body.appendChild(d);const h=d.offsetHeight;d.remove();
   const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-  if(!h&&st&&innerHeight>=screen.height-2){const H=Math.max(screen.height,screen.width);document.documentElement.style.setProperty('--sat',(H>=852?59:H>=812?47:20)+'px')}})();
+  const H=Math.max(screen.height,screen.width),ih=Math.max(innerHeight,document.documentElement.clientHeight);
+  if(!h&&st&&H-ih<30)R.style.setProperty('--sat',(H>=852?59:H>=812?47:20)+'px')}
+fixSat();addEventListener('load',fixSat);addEventListener('resize',fixSat);setTimeout(fixSat,500);
 addEventListener('scroll',()=>document.body.classList.toggle('scr',scrollY>8),{passive:true});
 loadCache();if(migrate())save('config','main');applyNames();
 checkUpdate();
