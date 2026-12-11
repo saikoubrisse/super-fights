@@ -10,11 +10,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-v4.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Superfights">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700;8..144,800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light dark;--sat:env(safe-area-inset-top);
 --bg:light-dark(#ffffff,#131314);--card:light-dark(#f3f5f8,#1e1f21);--line:light-dark(#e1e4e8,#2e3033);
 --ink:light-dark(#1f1f1f,#e8eaed);--mute:light-dark(#5f6368,#9aa0a6);
 --blue:light-dark(#1a5fd0,#7cacf8);--blueb:light-dark(#e3ecfb,#1c2a44);
@@ -25,7 +26,7 @@
 html,body,button,a,input{touch-action:manipulation}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Roboto Flex",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:10}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--sat);background:var(--duel);z-index:10;opacity:0;transition:opacity .15s;pointer-events:none}body.scr::before{opacity:1}
 input{-webkit-user-select:text;user-select:text}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -36,7 +37,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .pick svg{width:24px;height:24px;flex:none;color:var(--mute)}
 .cta{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:4;padding:12px 16px 10px;background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
 .cta .btn{display:flex;max-width:688px;margin:0 auto}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -16px 8px;padding:calc(env(safe-area-inset-top) + 18px) 16px 20px;background:var(--duel);color:#fff}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -16px 8px;padding:calc(var(--sat) + 18px) 16px 20px;background:var(--duel);color:#fff}
 header.top h1{font-style:italic;letter-spacing:-.02em;color:#fff}
 header.top .chip{background:#fff;color:var(--B);border:0;font-weight:800;padding:0 16px 0 10px;gap:2px;box-shadow:0 2px 8px #0003}
 header.top .chip svg{width:22px;height:22px}
@@ -1027,7 +1028,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-20';
+const APP_V='2026-12-11-21';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -1036,6 +1037,10 @@ function checkUpdate(){
   }).catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+(function(){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';document.body.appendChild(d);const h=d.offsetHeight;d.remove();
+  const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  if(!h&&st){const H=Math.max(screen.height,screen.width);document.documentElement.style.setProperty('--sat',(H>=852?59:H>=812?47:20)+'px')}})();
+addEventListener('scroll',()=>document.body.classList.toggle('scr',scrollY>8),{passive:true});
 loadCache();if(migrate())save('config','main');
 checkUpdate();
 render();
