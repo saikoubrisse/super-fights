@@ -1105,7 +1105,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-25';
+const APP_V='2026-12-11-26';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -1116,7 +1116,7 @@ function checkUpdate(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 (function(){const d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden';document.body.appendChild(d);const h=d.offsetHeight;d.remove();
   const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-  if(!h&&st){const H=Math.max(screen.height,screen.width);document.documentElement.style.setProperty('--sat',(H>=852?59:H>=812?47:20)+'px')}})();
+  if(!h&&st&&innerHeight>=screen.height-2){const H=Math.max(screen.height,screen.width);document.documentElement.style.setProperty('--sat',(H>=852?59:H>=812?47:20)+'px')}})();
 addEventListener('scroll',()=>document.body.classList.toggle('scr',scrollY>8),{passive:true});
 loadCache();if(migrate())save('config','main');applyNames();
 checkUpdate();
