@@ -244,7 +244,7 @@ function payload(key){
 }
 function save(col,id){
   cache();
-  dirty[col+'/'+id]=1;keepDirty();
+  dirty[col+'/'+id]=(+dirty[col+'/'+id]||0)+1;keepDirty();
   flush();
 }
 async function flush(){
@@ -253,9 +253,10 @@ async function flush(){
   try{
     let k;
     while((k=Object.keys(dirty)[0])){
-      const [act,data]=payload(k);
+      const v=dirty[k],[act,data]=payload(k);
       await api(act,data);
-      delete dirty[k];keepDirty();
+      // une modification faite pendant l'envoi reste à envoyer
+      if(dirty[k]===v)delete dirty[k];keepDirty();
     }
     setSync(true);
   }catch(e){setSync(false)}
@@ -1186,7 +1187,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-35';
+const APP_V='2026-12-11-36';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
