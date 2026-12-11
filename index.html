@@ -84,6 +84,10 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .fmt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--blueb)}
 .fmt.on b{color:var(--blue)}
 .fmt:disabled{opacity:.35}
+.fmt.off{opacity:.45;border-style:dashed}.fmt .bd{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:700;line-height:1;background:var(--red);box-shadow:0 1px 4px #0004}.fmt.off .bd{background:var(--blue)}.fmt.edit{animation:wig .25s ease-in-out infinite alternate}@keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+button.chip.plus{width:40px;padding:0;justify-content:center;font-size:24px;font-weight:500}
+.seg.v{flex-direction:column}.seg.big.v button{flex:none;height:48px;border-left:0;border-top:1px solid var(--line)}.seg.big.v button:first-child{border-top:0}
+h2.hrow{display:flex;justify-content:space-between;align-items:center}
 .fmt em{align-self:flex-start;order:-1;font-style:normal;font-size:11px;font-weight:700;background:var(--card);padding:2px 8px;border-radius:10px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid var(--line);padding:6px 0}
 .opt:first-child{border-top:0}
@@ -287,14 +291,17 @@ const FORMATS={
   poule:{t:'Poule',d:'Chacun affronte plusieurs adversaires, classement aux points',min:2},
   groupes:{t:'Groupes',d:'Tu composes les groupes, l’ordre des combats est tiré au sort',min:2}
 };
-function suggest(n,d){if(d&&discSet(d).noDraw)return 'groupes';if(n<=3)return 'poule';if(n===4)return 'poule';return 'equipes'}
+const hiddenF=d=>discSet(d).hidden||[];
+function suggest(n,d){let k=d&&discSet(d).noDraw?'groupes':n<=4?'poule':'equipes';const h=hiddenF(d);if(h.includes(k)){const v=Object.keys(FORMATS).filter(x=>!h.includes(x));k=v.find(x=>!n||FORMATS[x].min<=n)||v[0]||k}return k}
 const isTeam=ev=>!!ev.teams;
 const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
 function migrate(){
-  const st=S.settings;if(st.mma)return false;
+  const st=S.settings;
+  if(st.mma&&!st.mma2){st.mma2=1;if(st.disc&&st.disc.MMA&&!st.disc.MMA.hidden)st.disc.MMA.hidden=['dernier','tableau'];return true}
+  if(st.mma)return false;st.mma2=1;
   st.disc=st.disc||{};
   if(!st.disciplines.includes('MMA')){st.disciplines.push('MMA');st.disciplines.sort((a,b)=>a.localeCompare(b,'fr'))}
-  st.disc.MMA=st.disc.MMA||{methods:['KO','TKO','Soumission','Décision'],noDraw:true};
+  st.disc.MMA=st.disc.MMA||{methods:['KO','TKO','Soumission','Décision'],noDraw:true,hidden:['dernier','tableau']};
   st.mma=1;return true;
 }
 const pts=(ev,r)=>r==='w'?2:r==='d'?ev.opts.drawPts:0;
@@ -445,16 +452,32 @@ function ggRound(ev,i,g,round){
   }
   return out;
 }
+const gMode=g=>g.mode==='gg'&&g.members.length<4?'tous':g.mode==='tab'&&g.members.length<3?'tous':g.mode||'tous';
+function tabRound(ev,i,g,round){
+  const gf=ev.fights.filter(f=>f.g===i);g.byes=g.byes||[];
+  let alive;
+  if(round===1)alive=g.members.slice();
+  else{const last=gf.filter(f=>f.round===round-1);alive=last.map(f=>f.res==='a'?f.a:f.res==='b'?f.b:(f.adv||(f.adv=pick([f.a,f.b]))));if(g.byes[round-1])alive.push(g.byes[round-1])}
+  if(alive.length<=1){g.champ=alive[0]||null;return []}
+  alive=shuffle(alive);let bye=null;
+  if(alive.length%2){const had=new Set(g.byes.filter(Boolean));const c=alive.filter(p=>!had.has(p));bye=pick(c.length?c:alive);alive=alive.filter(p=>p!==bye)}
+  g.byes[round]=bye;
+  const n=alive.length+(bye?1:0),gs=n===2?'Finale':n<=4?'Demi-finale':'';
+  const out=[];for(let k=0;k<alive.length;k+=2){const f=mk(ev,alive[k],alive[k+1],round);if(gs)f.gs=gs;out.push(f)}
+  return out;
+}
 function advGroupes(ev){
   const add=[];
   ev.groups.forEach((g,i)=>{
     const m=g.members;if(m.length<2||g.over)return;
     const gf=ev.fights.filter(f=>f.g===i);
     let nf=[];
-    if(!gf.length){
-      if(g.mode==='gg'&&m.length>=4)nf=ggRound(ev,i,g,1);
+    const md=gMode(g);
+    if(md==='tab'){if(!gf.length||gf.every(f=>f.res))nf=tabRound(ev,i,g,gf.length?Math.max(...gf.map(f=>f.round))+1:1)}
+    else if(!gf.length){
+      if(md==='gg')nf=ggRound(ev,i,g,1);
       else for(let x=0;x<m.length;x++)for(let y=x+1;y<m.length;y++)nf.push(mk(ev,m[x],m[y],1));
-    }else if(g.mode==='gg'&&m.length>=4&&gf.every(f=>f.res)){
+    }else if(md==='gg'&&gf.every(f=>f.res)){
       const rd=Math.max(...gf.map(f=>f.round));
       if(rd<(ev.opts.max||3))nf=ggRound(ev,i,g,rd+1);
     }
@@ -511,7 +534,7 @@ function finish(ev){
   const res={};
   if(isTeam(ev))res.team=teamWinner(ev);
   if(ev.format==='tableau')res.champion=ev.br?.champion||null;
-  else if(ev.format==='groupes')res.groups=ev.groups.filter(g=>g.members.length>=2).map(g=>Object.assign({name:g.name,size:g.members.length},ev.fights.some(f=>f.res&&g.members.includes(f.a))?groupTop(ev,g.members):{winner:null,tied:[]}));
+  else if(ev.format==='groupes')res.groups=ev.groups.filter(g=>g.members.length>=2).map(g=>Object.assign({name:g.name,size:g.members.length},gMode(g)==='tab'?{winner:g.champ||null,tied:[]}:ev.fights.some(f=>f.res&&g.members.includes(f.a))?groupTop(ev,g.members):{winner:null,tied:[]}));
   else if(ev.format==='poule'){const f=ev.fights.find(x=>x.stage==='finale'&&x.res&&x.res!=='nul');res.champion=f?(f.res==='a'?f.a:f.b):(ev.fights.length?ranking(ev)[0]:null)}
   ev.result=res;
 }
@@ -550,15 +573,18 @@ function setup(){
 }
 function setupView(){
   const st=setup(),n=st.present.length;
+  const hid=hiddenF(st.discipline),ed=!!view.editFmt;
+  if(st.format&&hid.includes(st.format))st.format=null;
   const sugg=suggest(n,st.discipline);
-  const fmt=st.format||(n?sugg:S.settings.last.format);
+  let fmt=st.format||(n||S.settings.last.discipline!==st.discipline?sugg:S.settings.last.format);if(hid.includes(fmt))fmt=sugg;
   const F=FORMATS[fmt],o=st.opts,team=F.team||(o.teams&&n>=4);
   const ids=Object.keys(S.students).sort(byName);
   let h=top('Superfights');
-  h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map(d=>`<button class="chip ${st.discipline===d?'on':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc">${esc(d)}</button>`).join('')}<button class="chip" data-act="addDisc">Ajouter</button></div>`;
+  h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map(d=>`<button class="chip ${st.discipline===d?'on':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc">${esc(d)}</button>`).join('')}<button class="chip plus" data-act="addDisc" aria-label="Ajouter une discipline">+</button></div>`;
   const prev=st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id)).join(', ');
   h+=`<h2>Présents</h2><button class="pick" data-act="openPresent"><span class="grow"><b>${n} élève${n>1?'s':''}</b><span class="sub">${esc(prev)}</span></span>${CHEV}</button>`;
-  h+=`<h2>Format</h2><div class="formats">${Object.entries(FORMATS).map(([k,f])=>`<button class="fmt ${fmt===k?'on':''}" data-act="fmt" data-v="${k}" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
+  h+=ed?`<h2 class="hrow">Format<button class="chip on" data-act="fmtDone">Terminé</button></h2>`:`<h2>Format</h2>`;
+  h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f])=>ed?`<button class="fmt edit ${hid.includes(k)?'off':''}" data-act="fmtToggle" data-v="${k}"><span class="bd">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}" data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
   h+=`<h2>Réglages</h2><div>`;
   if(!F.team)h+=opt('Bleus contre Rouges',sw('teams',o.teams));
   if(fmt==='equipes'||fmt==='poule'||fmt==='groupes')h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
@@ -609,7 +635,7 @@ function teamsView(ev){
 // En direct
 function label(ev,f){
   if(f.stage==='decisif')return 'Combat décisif';
-  if(ev.format==='groupes'&&f.g!=null){const g=ev.groups[f.g];const many=ev.groups.length>1;return (many?g.name:'')+(g.mode==='gg'&&g.members.length>=4?(many?' · ':'')+'Tour '+f.round:'')}
+  if(ev.format==='groupes'&&f.g!=null){const g=ev.groups[f.g];const many=ev.groups.length>1;const md=gMode(g),t=f.gs||(md==='gg'||md==='tab'?'Tour '+f.round:'');return [many?g.name:'',t].filter(Boolean).join(' · ')}
   if(f.stage==='finale')return 'Finale';
   if(f.stage==='pf')return 'Petite finale';
   if(f.stage==='rep')return 'Repêchage';
@@ -649,7 +675,7 @@ function liveView(ev){
 function resultsList(ev,arr){
   return `<div class="list">${arr.map(f=>`<div class="q"><span class="n"></span><span class="a ${f.res==='a'?'w':f.res==='b'?'l':''}">${esc(nm(f.a))}</span><span class="x">${f.res==='nul'?'Nul':f.how?esc(f.how):esc(f.stage||ev.format==='groupes'?label(ev,f):'')}</span><span class="b ${f.res==='b'?'w':f.res==='a'?'l':''}">${esc(nm(f.b))}</span></div>${f.res==='nul'&&f.adv?`<div class="q" style="border-top:0;padding-top:0"><span class="n"></span><span class="sub" style="flex:1;text-align:center">Tirage : ${esc(nm(f.adv))} passe</span></div>`:''}`).join('')}</div>`;
 }
-function groupTables(ev){return ev.groups.filter(g=>g.members.length>=3).map(g=>`<h2>${ev.groups.length>1?esc(g.name):'Classement'}</h2>`+rankTable(ev,g.members)).join('')}
+function groupTables(ev){return ev.groups.filter(g=>g.members.length>=3&&gMode(g)!=='tab').map(g=>`<h2>${ev.groups.length>1?esc(g.name):'Classement'}</h2>`+rankTable(ev,g.members)).join('')}
 function rankTable(ev,list){
   const r=recs(ev);
   return rankRows(ev,list?groupRank(ev,list):ev.players.slice().sort((x,y)=>r[y].p-r[x].p||r[y].w-r[x].w||r[x].l-r[y].l||byName(x,y)));
@@ -680,7 +706,7 @@ function groupsView(ev){
   if(free.length)h+=`<p class="sub">Sans groupe : ${esc(free.map(nm).join(', '))}</p>`;
   h+=ev.groups.map((g,i)=>`<div class="grp"><button class="gh" data-lp="group" data-g="${i}"><span>${esc(g.name)}</span><span class="sub">${g.members.length}</span></button>
     ${g.members.length?`<div class="list">${g.members.map(p=>`<div class="swr" data-sw="gmember" data-g="${i}" data-id="${p}"><div class="row"><span class="grow ${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</span></div></div>`).join('')}</div>`:''}
-    ${g.members.length>=4?`<div class="seg big">${[['tous','Tous contre tous'],['gg','Gagnants contre gagnants']].map(([x,l])=>`<button class="${g.mode===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
+    ${g.members.length>=3?`<div class="seg big v">${[['tous','Tous contre tous'],...(g.members.length>=4?[['gg','Gagnants contre gagnants']]:[]),['tab','Tableau']].map(([x,l])=>`<button class="${gMode(g)===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
     ${free.length?`<button class="btn ghost wide" data-act="gAdd" data-g="${i}">Ajouter</button>`:''}</div>`).join('');
   const ok=ev.groups.some(g=>g.members.length>=2)&&!ev.groups.some(g=>g.members.length===1);
   h+=`<div class="actions"><button class="btn ghost wide" data-act="gNew">Nouveau groupe</button></div>
@@ -905,7 +931,7 @@ let lpT=null,lpFired=false;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-lp]');lpFired=false;if(!el)return;
   lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(x){}
-    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='present')presentMenu(el.dataset.id);else if(el.dataset.lp==='group')groupMenu(+el.dataset.g);else if(el.dataset.lp==='event')sheet('Superfight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
+    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='present')presentMenu(el.dataset.id);else if(el.dataset.lp==='fmt'){view.editFmt=true;render()}else if(el.dataset.lp==='group')groupMenu(+el.dataset.g);else if(el.dataset.lp==='event')sheet('Superfight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
 });
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(lpT)}));
 // Glisser vers la gauche = supprimer
@@ -925,7 +951,7 @@ document.addEventListener('click',async e=>{
   if(lpFired){lpFired=false;e.preventDefault();return}
   if(swiped){e.preventDefault();return}
   const t=e.target.closest('[data-tab]');
-  if(t){view.tab=t.dataset.tab;view.detail=null;view.student=null;if(['pins','present','pick'].includes(view.sub))view.sub=null;render();window.scrollTo(0,0);return}
+  if(t){view.editFmt=false;view.tab=t.dataset.tab;view.detail=null;view.student=null;if(['pins','present','pick'].includes(view.sub))view.sub=null;render();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
   const st=view.setup;
@@ -943,6 +969,10 @@ document.addEventListener('click',async e=>{
       if(view.sub==='present'){b.classList.toggle('on',i<0);const n=s.present.length,c=$('.cta .btn');if(c)c.textContent=`Valider · ${n} présent${n>1?'s':''}`;break}
       render();break}
     case 'fmt':setup().format=v;render();break;
+    case 'fmtDone':view.editFmt=false;render();break;
+    case 'fmtToggle':{const d=setup().discipline,st2=S.settings;st2.disc=st2.disc||{};const o=st2.disc[d]=Object.assign({methods:[],noDraw:false},st2.disc[d]||{});const h=o.hidden=(o.hidden||[]).slice();const i=h.indexOf(v);
+      if(i>=0)h.splice(i,1);else{if(Object.keys(FORMATS).length-h.length<=1)break;h.push(v)}
+      save('config','main');render();break}
     case 'opt':{const s=setup();const k=b.dataset.k;s.opts[k]=(k==='drawRule'||k==='tie')?v:Number(v);render();break}
     case 'start':{
       const s=setup();const n=s.present.length;s.format=s.format||suggest(n,s.discipline);
@@ -997,7 +1027,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-18';
+const APP_V='2026-12-11-20';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
