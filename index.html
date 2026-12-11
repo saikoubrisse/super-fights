@@ -228,7 +228,7 @@ function payload(key){
     const d=clone(ev);delete d._u;
     const res=ev.result||{};
     const R={a:'Bleu',b:'Rouge',nul:'Nul'};
-    return ['superfight',{id,date:ev.date,discipline:ev.discipline,format:FORMATS[ev.format].t,statut:ev.status==='done'?'Terminé':'En cours',nb_eleves:ev.players.length,
+    return ['superfight',{id,date:ev.date,discipline:ev.discipline,format:fmtName(ev),statut:ev.status==='done'?'Terminé':'En cours',nb_eleves:ev.players.length,
       equipe_gagnante:res.team?(res.team==='B'?'Bleus':res.team==='R'?'Rouges':'Égalité'):'',vainqueur:res.champion?nm(res.champion):res.groups?res.groups.filter(g=>g.winner&&g.size>=3).map(g=>g.name+' : '+nm(g.winner)).join(', '):'',
       combats:ev.fights.filter(f=>f.res).map(f=>({etape:label(ev,f),bleu:nm(f.a),rouge:nm(f.b),resultat:f.res==='nul'?'Nul'+(f.adv?' ('+nm(f.adv)+' passe)':''):'Victoire '+(f.res==='a'?nm(f.a):nm(f.b))+(f.how?' ('+f.how+')':'')})),donnees:d}];
   }
@@ -286,7 +286,7 @@ setInterval(()=>{if(Object.keys(dirty).length){if(online)flush();else connect()}
 
 // ---------- Règles ----------
 const FORMATS={
-  equipes:{t:'Bleus contre Rouges',d:'Gagnants contre gagnants, perdants contre perdants',min:4,team:true},
+  equipes:{t:'Gagnants contre gagnants',d:'Les gagnants s’affrontent entre eux, les perdants entre eux',min:2},
   dernier:{t:'Dernier debout',d:'Le gagnant reste, l’équipe sans combattant a perdu',min:4,team:true},
   tableau:{t:'Tableau',d:'Élimination directe jusqu’à la finale',min:3},
   poule:{t:'Poule',d:'Chacun affronte plusieurs adversaires, classement aux points',min:2},
@@ -295,6 +295,7 @@ const FORMATS={
 const hiddenF=d=>discSet(d).hidden||[];
 function suggest(n,d){let k=d&&discSet(d).noDraw?'groupes':n<=4?'poule':'equipes';const h=hiddenF(d);if(h.includes(k)){const v=Object.keys(FORMATS).filter(x=>!h.includes(x));k=v.find(x=>!n||FORMATS[x].min<=n)||v[0]||k}return k}
 const isTeam=ev=>!!ev.teams;
+const fmtName=ev=>FORMATS[ev.format].t+(ev.teams&&ev.format!=='dernier'?' · Bleus contre Rouges':'');
 const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
 function migrate(){
   const st=S.settings;
@@ -332,6 +333,16 @@ const curRound=ev=>ev.fights.reduce((m,f)=>Math.max(m,f.round),0);
 
 function genEquipes(ev,round){
   const r=recs(ev),max=ev.opts.max;
+  if(!ev.teams){
+    const sat=p=>round>1&&!ev.fights.some(f=>f.round===round-1&&(f.a===p||f.b===p));
+    const list=shuffle(ev.players.filter(p=>r[p].f<max));
+    if(round>1)list.sort((x,y)=>(sat(y)-sat(x))||r[y].p-r[x].p);
+    const used=new Set(),out=[];
+    for(const p of list){if(used.has(p))continue;
+      const c=list.filter(q=>q!==p&&!used.has(q)&&!played(ev,p,q)).map(q=>({q,k:[Math.abs(r[q].p-r[p].p),Math.random()]})).sort((u,v)=>u.k[0]-v.k[0]||u.k[1]-v.k[1]);
+      if(!c.length)continue;used.add(p);used.add(c[0].q);out.push(mk(ev,p,c[0].q,round))}
+    return out;
+  }
   const B=ev.players.filter(p=>ev.teams[p]==='B'&&r[p].f<max),R=ev.players.filter(p=>ev.teams[p]==='R'&&r[p].f<max);
   if(!B.length||!R.length)return [];
   let big=B.length>=R.length?B:R,small=big===B?R:B;
@@ -477,7 +488,10 @@ function advGroupes(ev){
     if(md==='tab'){if(!gf.length||gf.every(f=>f.res))nf=tabRound(ev,i,g,gf.length?Math.max(...gf.map(f=>f.round))+1:1)}
     else if(!gf.length){
       if(md==='gg')nf=ggRound(ev,i,g,1);
-      else for(let x=0;x<m.length;x++)for(let y=x+1;y<m.length;y++)nf.push(mk(ev,m[x],m[y],1));
+      else{const P=[];for(let x=0;x<m.length;x++)for(let y=x+1;y<m.length;y++)P.push([m[x],m[y]]);
+        const k=Math.min(ev.opts.max||3,m.length-1);let best=[];
+        for(let t=0;t<60&&best.length<P.length;t++){const c={},sel=[];shuffle(P).forEach(([x,y])=>{if((c[x]||0)<k&&(c[y]||0)<k){sel.push([x,y]);c[x]=(c[x]||0)+1;c[y]=(c[y]||0)+1}});if(sel.length>best.length)best=sel;if(best.length*2>=m.length*k-1)break}
+        nf=best.map(([x,y])=>mk(ev,x,y,1))}
     }else if(md==='gg'&&gf.every(f=>f.res)){
       const rd=Math.max(...gf.map(f=>f.round));
       if(rd<(ev.opts.max||3))nf=ggRound(ev,i,g,rd+1);
@@ -535,6 +549,7 @@ function finish(ev){
   const res={};
   if(isTeam(ev))res.team=teamWinner(ev);
   if(ev.format==='tableau')res.champion=ev.br?.champion||null;
+  else if(ev.format==='equipes'&&!ev.teams&&ev.fights.length)res.champion=groupTop(ev,ev.players).winner;
   else if(ev.format==='groupes')res.groups=ev.groups.filter(g=>g.members.length>=2).map(g=>Object.assign({name:g.name,size:g.members.length},gMode(g)==='tab'?{winner:g.champ||null,tied:[]}:ev.fights.some(f=>f.res&&g.members.includes(f.a))?groupTop(ev,g.members):{winner:null,tied:[]}));
   else if(ev.format==='poule'){const f=ev.fights.find(x=>x.stage==='finale'&&x.res&&x.res!=='nul');res.champion=f?(f.res==='a'?f.a:f.b):(ev.fights.length?ranking(ev)[0]:null)}
   ev.result=res;
@@ -647,7 +662,7 @@ function label(ev,f){
 function liveView(ev){
   const F=FORMATS[ev.format];
   let h=top(ev.discipline);
-  h+=`<p class="sub" style="margin-top:-4px">${F.t}${ev.format!=='dernier'&&!F.team&&ev.teams?' · Bleus contre Rouges':''}</p>`;
+  h+=`<p class="sub" style="margin-top:-4px">${esc(fmtName(ev))}</p>`;
   if(ev.teams){
     if(ev.format==='dernier'){
       const s=dState(ev);
@@ -777,13 +792,13 @@ function studentView(id){
 function historyView(){
   const evs=Object.values(S.events).filter(e=>e.status==='done').sort((a,b)=>b.created-a.created);
   let h=top('Historique');
-  h+=evs.length?`<div class="list">${evs.map(e=>{const r=e.result||{};const w=r.team&&r.team!=='='?(r.team==='B'?'Bleus':'Rouges'):r.team==='='?'Égalité':r.champion?nm(r.champion):'';return `<div class="swr" data-sw="event" data-id="${e.id}"><button class="row" data-act="openEvent" data-id="${e.id}" data-lp="event"><span class="grow"><b>${esc(e.discipline)}</b> · ${esc(FORMATS[e.format].t)}<br><span class="sub">${esc(fmtDate(e.date))} · ${e.players.length} élèves</span></span><span class="${r.team&&r.team!=='='?'t'+r.team:''}" style="font-weight:700">${esc(w)}</span></button></div>`}).join('')}</div>`:'<div class="empty">Aucun superfight terminé</div>';
+  h+=evs.length?`<div class="list">${evs.map(e=>{const r=e.result||{};const w=r.team&&r.team!=='='?(r.team==='B'?'Bleus':'Rouges'):r.team==='='?'Égalité':r.champion?nm(r.champion):'';return `<div class="swr" data-sw="event" data-id="${e.id}"><button class="row" data-act="openEvent" data-id="${e.id}" data-lp="event"><span class="grow"><b>${esc(e.discipline)}</b> · ${esc(fmtName(e))}<br><span class="sub">${esc(fmtDate(e.date))} · ${e.players.length} élèves</span></span><span class="${r.team&&r.team!=='='?'t'+r.team:''}" style="font-weight:700">${esc(w)}</span></button></div>`}).join('')}</div>`:'<div class="empty">Aucun superfight terminé</div>';
   return h;
 }
 function detailView(ev){
   if(!ev){view.detail=null;return historyView()}
   let h=top(ev.discipline,'backHistory');
-  h+=`<p class="sub" style="margin-top:-4px">${esc(FORMATS[ev.format].t)} · ${esc(fmtDate(ev.date))}</p>`;
+  h+=`<p class="sub" style="margin-top:-4px">${esc(fmtName(ev))} · ${esc(fmtDate(ev.date))}</p>`;
   if(ev.teams)h+=`<div class="teams mt">${['B','R'].map(t=>`<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span></h3>${(ev.order?ev.order[t]:ev.players.filter(p=>ev.teams[p]===t)).map(p=>`<div class="lu">${esc(nm(p))}</div>`).join('')}</div>`).join('')}</div>`;
   h+=summary(ev);
   if(ev.status==='done')h+=`<div class="actions"><button class="btn ghost danger" data-act="delEvent" data-id="${ev.id}">Supprimer ce superfight</button></div>`;
@@ -1028,7 +1043,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-22';
+const APP_V='2026-12-11-23';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
