@@ -51,6 +51,7 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .row:first-child{border-top:0}
 .swr{position:relative;background:var(--red);border-top:1px solid var(--line);overflow:hidden}.swr:first-child{border-top:0}
 .swr::before{content:"Supprimer";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#fff;font-weight:700;font-size:15px}
+.swr[data-sw=present]{background:#5f6368}.swr[data-sw=present]::before{content:"Retirer"}
 .swr>.row{border-top:0;background:var(--bg);position:relative;transition:transform .2s;touch-action:pan-y}
 .row .grow{flex:1}
 .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--mute);display:flex;align-items:center;justify-content:center;flex:none}
@@ -480,10 +481,10 @@ const sw=(k,v)=>`<button class="sw ${v?'on':''}" data-act="opt" data-k="${k}" da
 const seg=(k,arr,v)=>`<div class="seg">${arr.map(([x,l])=>`<button class="${String(v)===String(x)?'on':''}" data-act="opt" data-k="${k}" data-v="${x}">${l}</button>`).join('')}</div>`;
 
 function presentView(){
-  const st=setup(),n=st.present.length,ids=Object.keys(S.students).sort(byName);
+  const st=setup(),n=st.present.length,ids=Object.keys(S.students).filter(id=>!isHidden(id)).sort(byName);
   let h=top('Présents','closePresent');
   h+=`<form class="field" id="addForm"><input id="newFirst" placeholder="Prénom" autocomplete="off" enterkeyhint="next"><input id="newLast" placeholder="Nom" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>
-  <div class="list mt" id="plist">${ids.length?ids.map(id=>`<div class="swr" data-sw="student" data-id="${id}" data-q="${esc(nm(id).toLowerCase())}"><button class="row ${st.present.includes(id)?'on':''}" data-act="toggle" data-id="${id}" data-lp="student"><span class="box"></span><span class="grow">${esc(nm(id))}</span></button></div>`).join(''):'<div class="empty">Aucun élève</div>'}</div>
+  <div class="list mt" id="plist">${ids.length?ids.map(id=>`<div class="swr" data-sw="present" data-id="${id}" data-q="${esc(nm(id).toLowerCase())}"><button class="row ${st.present.includes(id)?'on':''}" data-act="toggle" data-id="${id}" data-lp="present"><span class="box"></span><span class="grow">${esc(nm(id))}</span></button></div>`).join(''):'<div class="empty">Aucun élève</div>'}</div>
   <div class="cta"><button class="btn wide" data-act="closePresent">Valider · ${n} présent${n>1?'s':''}</button></div>`;
   return h;
 }
@@ -577,7 +578,7 @@ function studentsView(){
   const ids=Object.keys(S.students).sort(byName);
   let h=top('Élèves');
   h+=`<form class="field" id="addForm"><input id="newFirst" placeholder="Prénom" autocomplete="off" enterkeyhint="next"><input id="newLast" placeholder="Nom" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>`;
-  h+=`<div class="list mt">${ids.length?ids.map(id=>{const s=stats(id);return `<div class="swr" data-sw="student" data-id="${id}"><button class="row" data-act="openStudent" data-id="${id}" data-lp="student"><span class="grow">${esc(nm(id))}</span><span class="sub">${s.w} V · ${s.d} N · ${s.l} D</span></button></div>`}).join(''):'<div class="empty">Aucun élève</div>'}</div>`;
+  h+=`<div class="list mt">${ids.length?ids.map(id=>{const s=stats(id);return `<div class="swr" data-sw="student" data-id="${id}"><button class="row" data-act="openStudent" data-id="${id}" data-lp="student"><span class="grow">${esc(nm(id))}${isHidden(id)?' <span class="tag">Retiré</span>':''}</span><span class="sub">${s.w} V · ${s.d} N · ${s.l} D</span></button></div>`}).join(''):'<div class="empty">Aucun élève</div>'}</div>`;
   return h;
 }
 function studentView(id){
@@ -588,7 +589,7 @@ function studentView(id){
   h+=`<div class="stats">${[[s.ev,'Superfights'],[s.f,'Combats'],[pct,'Victoires'],[s.w,'Victoires'],[s.d,'Nuls'],[s.l,'Défaites'],[s.te?s.tw+'/'+s.te:'–','Équipe gagnante'],[s.titles,'Titres'],[s.streak||'–','Meilleure série']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
   const evs=Object.values(S.events).filter(e=>e.players.includes(id)).sort((a,b)=>b.created-a.created);
   if(evs.length)h+=`<h2>Superfights</h2><div class="list">${evs.map(e=>{const r=recs(e)[id];const t=e.teams?.[id];return `<button class="row" data-act="openEvent" data-id="${e.id}"><span class="grow">${esc(e.discipline)} <span class="sub">${esc(fmtDate(e.date))}</span></span>${t?`<span class="tag t${t}">${t==='B'?'Bleu':'Rouge'}</span>`:''}<span class="sub">${r.w}-${r.d}-${r.l}</span></button>`}).join('')}</div>`;
-  h+=`<div class="actions"><button class="btn ghost" data-act="renameStudent" data-id="${id}">Modifier</button><button class="btn ghost danger" data-act="delStudent" data-id="${id}">Supprimer</button></div>`;
+  h+=`<div class="actions">${isHidden(id)?`<button class="btn ghost" data-act="showStudent" data-id="${id}">Remettre dans les présents</button>`:''}<button class="btn ghost" data-act="renameStudent" data-id="${id}">Modifier</button><button class="btn ghost danger" data-act="delStudent" data-id="${id}">Supprimer</button></div>`;
   return h;
 }
 // Historique
@@ -692,12 +693,20 @@ function addStudent(first,last,check){
   const ex=Object.values(S.students).find(s=>s.name.toLowerCase()===o.name.toLowerCase());
   const id=ex?ex.id:uid();
   if(!ex){o.id=id;o.created=Date.now();S.students[id]=o;save('students',id)}
+  else if(isHidden(id))showStudent(id);
   if(check&&view.tab==='event'&&!live()){const st=setup();if(!st.present.includes(id))st.present.push(id)}
   render();
   const i=$('#newFirst');if(i)i.focus();
 }
+const isHidden=id=>(S.settings.hidden||[]).includes(id);
+function hideStudent(id){S.settings.hidden=(S.settings.hidden||[]).filter(x=>x!==id).concat(id);if(view.setup)view.setup.present=view.setup.present.filter(p=>p!==id);save('config','main');render()}
+function showStudent(id){S.settings.hidden=(S.settings.hidden||[]).filter(x=>x!==id);save('config','main');render()}
+const editBtn=id=>({l:'Modifier',f:()=>askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()})});
 function studentMenu(id){
-  sheet(nm(id),'',[{l:'Modifier',f:()=>askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()})},{l:'Supprimer',danger:true,f:()=>delStudent(id)}]);
+  sheet(nm(id),'',[editBtn(id),isHidden(id)?{l:'Remettre dans les présents',f:()=>showStudent(id)}:{l:'Retirer des présents',f:()=>hideStudent(id)},{l:'Supprimer',danger:true,f:()=>delStudent(id)}]);
+}
+function presentMenu(id){
+  sheet(nm(id),'',[editBtn(id),{l:'Retirer de la liste',f:()=>hideStudent(id)},{l:'Supprimer de mes élèves',danger:true,f:()=>delStudent(id)}]);
 }
 function delEvent(id){confirmBox('Supprimer ce superfight ?','Les statistiques des élèves seront recalculées sans lui.','Supprimer',()=>{delete S.events[id];save('events',id);view.detail=null;render()},true)}
 function delStudent(id){
@@ -748,7 +757,7 @@ let lpT=null,lpFired=false;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-lp]');lpFired=false;if(!el)return;
   lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(x){}
-    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='event')sheet('Superfight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
+    if(el.dataset.lp==='student')studentMenu(el.dataset.id);else if(el.dataset.lp==='present')presentMenu(el.dataset.id);else if(el.dataset.lp==='event')sheet('Superfight','',[{l:'Supprimer',danger:true,f:()=>delEvent(el.dataset.id)}]);else discMenu(el.dataset.v)},550);
 });
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(lpT)}));
 // Glisser vers la gauche = supprimer
@@ -761,7 +770,7 @@ document.addEventListener('touchmove',e=>{if(!swp)return;const t=e.touches[0],dx
 document.addEventListener('touchend',()=>{if(!swp)return;const s=swp;swp=null;if(!s.on)return;
   swiped=true;setTimeout(()=>swiped=false,400);
   s.row.style.transition='';s.row.style.transform='';
-  if(s.dx<-90){const id=s.w.dataset.id;s.w.dataset.sw==='event'?delEvent(id):delStudent(id)}});
+  if(s.dx<-90){const id=s.w.dataset.id;const k=s.w.dataset.sw;k==='event'?delEvent(id):k==='present'?hideStudent(id):delStudent(id)}});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-lp]'))e.preventDefault()});
 
 document.addEventListener('click',async e=>{
@@ -815,6 +824,7 @@ document.addEventListener('click',async e=>{
     case 'backStudents':view.student=null;render();break;
     case 'renameStudent':askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()});break;
     case 'delStudent':delStudent(id);break;
+    case 'showStudent':showStudent(id);break;
     case 'openEvent':view.tab='history';view.detail=id;render();window.scrollTo(0,0);break;
     case 'backHistory':view.detail=null;render();break;
     case 'delEvent':delEvent(id);break;
