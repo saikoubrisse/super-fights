@@ -365,7 +365,7 @@ function genEquipes(ev,round){
   const out=[];
   for(const p of big){
     const cap=Math.ceil(big.length/small.length);
-    const c=small.filter(q=>r[q].f+inR[q]<max&&inR[q]<cap).map(q=>({q,k:[inR[q],played(ev,p,q)?1:0,Math.abs(r[q].p-r[p].p),Math.random()]}))
+    const c=small.filter(q=>r[q].f+inR[q]<max&&inR[q]<cap&&!played(ev,p,q)).map(q=>({q,k:[inR[q],0,Math.abs(r[q].p-r[p].p),Math.random()]}))
       .sort((u,v)=>{for(let i=0;i<4;i++)if(u.k[i]!==v.k[i])return u.k[i]-v.k[i];return 0});
     if(!c.length)continue;
     const q=c[0].q;inR[q]++;out.push(mk(ev,p,q,round));
@@ -546,7 +546,7 @@ function advance(ev){
   }
   const round=curRound(ev)+1;
   const g={equipes:genEquipes,poule:genPoule,tableau:genTableau,dernier:genDernier}[ev.format](ev,round);
-  if(g.length){g.forEach(f=>f.isNew=1);ev.fights.push(...g);return}
+  if(g.length){g.forEach(f=>f.isNew=1);ev.fights.push(...(g.length>1?orderFights(ev.fights,g):g));return}
   endOrDecisif(ev);
 }
 function endOrDecisif(ev){
@@ -555,7 +555,10 @@ function endOrDecisif(ev){
   finish(ev);
 }
 function addDecisif(ev){
-  const b=pick(ev.players.filter(p=>ev.teams[p]==='B')),r=pick(ev.players.filter(p=>ev.teams[p]==='R'));
+  const B=ev.players.filter(p=>ev.teams[p]==='B'),R=ev.players.filter(p=>ev.teams[p]==='R');
+  const lf=ev.fights.filter(f=>f.res).at(-1),tired=p=>lf&&(lf.a===p||lf.b===p);
+  let c=[];B.forEach(x=>R.forEach(y=>c.push({x,y,k:(played(ev,x,y)?2:0)+(tired(x)||tired(y)?1:0)+Math.random()})));
+  c.sort((u,v)=>u.k-v.k);const b=c[0].x,r=c[0].y;
   ev.fights.push({id:uid(),round:curRound(ev)+1,stage:'decisif',a:b,b:r,res:null,adv:null,isNew:1});
 }
 function finish(ev){
@@ -696,7 +699,7 @@ function liveView(ev){
   if(cur){
     const rb=recs(ev);
     const tag=p=>ev.format==='dernier'?'':`<small>${rb[p]?rb[p].w+' V · '+rb[p].l+' D'+(ev.noDraw?'':' · '+rb[p].d+' N'):''}</small>`;
-    h+=`<div class="bout"><div class="lab"><span>${label(ev,cur)}</span></div>
+    h+=`<div class="bout" data-lp="bout" data-id="${cur.id}"><div class="lab"><span>${label(ev,cur)}</span></div>
     <div class="corners"><button class="corner B" data-act="res" data-v="a">${esc(nm(cur.a))}${tag(cur.a)}</button><span class="vs">VS</span><button class="corner R" data-act="res" data-v="b">${esc(nm(cur.b))}${tag(cur.b)}</button></div>
     ${ev.noDraw?'':'<button class="nul" data-act="res" data-v="nul">Match nul</button>'}</div>`;
   }
@@ -706,7 +709,7 @@ function liveView(ev){
   if(ev.format==='groupes')h+=groupTables(ev);
   const done=ev.fights.filter(f=>f.res);
   if(done.length)h+=`<h2>Résultats</h2>`+resultsList(ev,done.slice().reverse());
-  h+=`<div class="actions">${undo.length?'<button class="btn ghost" data-act="undo">Annuler le dernier résultat</button>':''}<button class="btn ghost" data-act="end">Terminer</button></div>`;
+  h+=`<div class="actions">${pend.length>1&&ev.format!=='dernier'?'<button class="btn ghost" data-act="redrawRound">Nouveau tirage</button>':''}${undo.length?'<button class="btn ghost" data-act="undo">Annuler le dernier résultat</button>':''}<button class="btn ghost" data-act="end">Terminer</button></div>`;
   return h;
 }
 function resultsList(ev,arr){
@@ -802,7 +805,7 @@ function minus(k,id,g){
   if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();M.splice(+id,1);setDisc(d,{methods:M});render();return}
   if(k==='group'){const ev=view.pending;ev.groups.splice(+g,1);if(!ev.groups.length)ev.groups.push({name:'Groupe 1',members:[],mode:'tous'});render();return}
   if(k==='gmember'){const gr=view.pending.groups[+g];gr.members=gr.members.filter(p=>p!==id);render();return}
-  if(k==='fight'){const ev=live();confirmBox('Supprimer ce combat ?','', 'Supprimer',()=>{undo.push(JSON.stringify(ev));ev.fights=ev.fights.filter(f=>f.id!==id);save('events',ev.id);render()},true);return}
+  if(k==='fight'){const ev=live();confirmBox('Supprimer ce combat ?','', 'Supprimer',()=>{undo.push(JSON.stringify(ev));ev.fights=ev.fights.filter(f=>f.id!==id);afterEdit(ev)},true);return}
 }
 function editTap(k,id,g){
   if(k==='disc'){view.edit=null;view.ddisc=id;view.sub='disc';render();window.scrollTo(0,0);return}
@@ -810,6 +813,27 @@ function editTap(k,id,g){
   if(k==='name')return askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()});
   if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();return askText('Renommer',M[+id],v=>{M[+id]=v;setDisc(d,{methods:M});render()})}
   if(k==='group'){const gr=view.pending.groups[+g];return askText('Renommer',gr.name,v=>{gr.name=v;render()})}
+}
+function afterEdit(ev){if(!ev.fights.some(f=>!f.res))advance(ev);save('events',ev.id);if(ev.status==='done'){view.tab='history';view.detail=ev.id}render()}
+function fightMenu(id){
+  const ev=live();if(!ev)return;const f=ev.fights.find(x=>x.id===id);if(!f||f.res)return;
+  const pend=ev.fights.filter(x=>!x.res),cur=pend[0]&&pend[0].id===id;
+  const B=cur?[{l:'Mettre en suivant',f:()=>moveFight(id,'next')},{l:'Mettre à la fin',f:()=>moveFight(id,'end')}]:[{l:'Faire maintenant',f:()=>moveFight(id,'now')},{l:'Mettre en suivant',f:()=>moveFight(id,'next')},{l:'Mettre à la fin',f:()=>moveFight(id,'end')}];
+  B.push({l:'Supprimer ce combat',danger:true,f:()=>minus('fight',id)});
+  sheet(nm(f.a)+' contre '+nm(f.b),'',B);
+}
+// Nouveau tirage : refait les combats du tour en cours s'il n'a pas commencé, sinon remélange l'ordre
+async function redrawRound(){
+  const ev=live();if(!ev)return;const pend=ev.fights.filter(f=>!f.res);if(!pend.length)return;
+  undo.push(JSON.stringify(ev));
+  const r=Math.max(...pend.map(f=>f.round));
+  const fresh=(ev.format==='equipes'||ev.format==='poule')&&!ev.fights.some(f=>f.res&&f.round===r)&&pend.every(f=>f.round===r&&!f.stage);
+  if(fresh){ev.fights=ev.fights.filter(f=>f.res);advance(ev)}
+  else{const done=ev.fights.filter(f=>f.res);ev.fights=done.concat(orderFights(done,pend))}
+  save('events',ev.id);
+  const nf=ev.fights.find(f=>!f.res);
+  if(nf){await roll('Nouveau tirage',ev.players.map(nm),nm(nf.a)+' contre '+nm(nf.b),'',800);hideOv()}
+  render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function moveFight(id,where){
   const ev=live();const done=ev.fights.filter(f=>f.res),pend=ev.fights.filter(f=>!f.res);
@@ -1014,6 +1038,7 @@ document.addEventListener('pointerdown',e=>{
   lpT=setTimeout(()=>{lpFired=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(x){}
     const k=el.dataset.lp;
     if(k==='result'){editResult(el.dataset.ev,el.dataset.id);return}
+    if(k==='bout'){fightMenu(el.dataset.id);return}
     view.edit=k;render()},550);
 });
 ['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointermove'&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)<6)return;clearTimeout(lpT)}));
@@ -1134,8 +1159,8 @@ document.addEventListener('click',async e=>{
     case 'gLaunch':{const ev=view.pending;ev.groups=ev.groups.filter(g=>g.members.length>=2);ev.players=ev.groups.flatMap(g=>g.members);
       if(ev.teams){const t={};ev.players.forEach(p=>t[p]=ev.teams[p]);ev.teams=t}
       view.pending=null;startEvent(ev);break}
-    case 'qmenu':{const ev=live();const f=ev.fights.find(x=>x.id===id);if(!f)break;
-      sheet(nm(f.a)+' contre '+nm(f.b),'',[{l:'Faire maintenant',f:()=>moveFight(id,'now')},{l:'Mettre en suivant',f:()=>moveFight(id,'next')},{l:'Mettre à la fin',f:()=>moveFight(id,'end')},{l:'Supprimer ce combat',danger:true,f:()=>minus('fight',id)}]);break}
+    case 'qmenu':fightMenu(id);break;
+    case 'redrawRound':redrawRound();break;
     case 'res':setResult(v);break;
     case 'undo':{const ev=live();const prev=undo.pop();if(!prev)break;const old=JSON.parse(prev);S.events[old.id]=old;save('events',old.id);render();break}
     case 'end':{const ev=live();confirmBox('Terminer le superfight ?',ev.fights.some(f=>!f.res)?'Les combats pas encore faits sont retirés.':'', 'Terminer',()=>{
@@ -1156,7 +1181,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-32';
+const APP_V='2026-12-11-33';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
