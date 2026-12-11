@@ -37,7 +37,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .cta .btn{display:flex;max-width:688px;margin:0 auto}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -16px 8px;padding:calc(env(safe-area-inset-top) + 18px) 16px 20px;background:var(--duel);color:#fff}
 header.top h1{font-style:italic;letter-spacing:-.02em;color:#fff}
-header.top .chip{border-color:#fff8;color:#fff}
+header.top .chip{background:#fff;color:var(--B);border:0;font-weight:800;padding:0 16px 0 10px;gap:2px;box-shadow:0 2px 8px #0003}
+header.top .chip svg{width:22px;height:22px}
 header.top .sub{color:#fffc}
 header.top .logo{width:44px;height:44px;flex:none;border-radius:11px;box-shadow:0 0 0 2px #fff,0 2px 8px #0004}
 header.top h1{flex:1}
@@ -52,7 +53,7 @@ nav.tabs button.on{color:var(--blue)}
 nav.tabs button.on i{background:var(--blueb)}
 nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);font-size:15px;font-weight:500;display:inline-flex;align-items:center}
+.chip{height:40px;padding:0 16px;border-radius:20px;border:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);font-size:15px;font-weight:500;display:inline-flex;align-items:center}
 .chip.on{background:var(--acc);color:var(--acci);border-color:var(--acc)}
 .list{border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;border-top:1px solid var(--line);width:100%;text-align:left}
@@ -72,7 +73,8 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .num{flex:none;width:80px;text-align:center}
 .btn{height:52px;border-radius:26px;background:var(--acc);color:var(--acci);font-weight:700;font-size:16px;padding:0 24px;display:inline-flex;align-items:center;justify-content:center}
 .btn.wide{width:100%}
-.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid color-mix(in srgb,var(--ink) 28%,transparent)}
+.btn:not(.ghost):not(:disabled){box-shadow:0 3px 10px #0003}
 .btn:disabled{opacity:.35}
 .formats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fmt{border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;min-height:96px;display:flex;flex-direction:column;gap:4px;position:relative}
@@ -114,7 +116,7 @@ nav.tabs i{display:flex;padding:2px 18px;border-radius:16px}
 .vs{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--mute);font-size:14px;font-style:italic}
 .corners .vs{width:40px;height:40px;align-self:center;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
 .btn.fight{background:var(--duel);color:#fff;font-size:17px;font-style:italic;letter-spacing:.01em}
-.nul{width:100%;margin-top:8px;height:48px;border-radius:14px;border:1px solid var(--line);font-weight:700}
+.nul{width:100%;margin-top:8px;height:52px;border-radius:14px;background:var(--card);border:2px solid color-mix(in srgb,var(--ink) 28%,transparent);font-weight:800;font-size:17px}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin-top:8px}
 .q{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:15px}
 .q:first-child{border-top:0}
@@ -161,7 +163,7 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 #sheet .t{font-weight:700;font-size:18px;margin-bottom:12px}
 #sheet .in .btn{width:100%;margin-top:8px}
 #sheet .p{color:var(--mute);margin:0 0 8px}
-.danger{color:var(--red)!important}
+.danger{color:var(--red)!important;border-color:color-mix(in srgb,var(--red) 55%,transparent)!important}
 .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--card);color:var(--mute)}
 .mt{margin-top:16px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -437,6 +439,7 @@ function finish(ev){
 
 // ---------- Rendu ----------
 const XIC='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
+const BACK='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>';
 const CHEV='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 6.3 10.7 4.9 17.8 12l-7.1 7.1-1.4-1.4 5.7-5.7z"/></svg>';
 const ICON={
   event:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10v2h3v4a5 5 0 0 1-4.6 5A6 6 0 0 1 13 15.9V19h3v3H8v-3h3v-3.1A6 6 0 0 1 8.6 13 5 5 0 0 1 4 8V4h3V2Zm0 4H6v2a3 3 0 0 0 1.1 2.3A6 6 0 0 1 7 9V6Zm10 0v3c0 .5 0 .9-.1 1.3A3 3 0 0 0 18 8V6h-1Z"/></svg>',
@@ -458,7 +461,7 @@ function render(){
   // les nouveaux combats n'animent qu'une fois
   const ev=live();if(ev&&ev.fights.some(f=>f.isNew)){ev.fights.forEach(f=>delete f.isNew)}
 }
-function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">Retour</button>`:'<img class="logo" src="icon.svg" alt="">'}<h1 style="${back?'font-size:24px;flex:1':''}">${esc(title)}</h1><span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span></header>`}
+function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon.svg" alt="">'}<h1 style="${back?'font-size:24px;flex:1':''}">${esc(title)}</h1><span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span></header>`}
 
 // Préparation
 function setup(){
@@ -852,7 +855,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-13';
+const APP_V='2026-12-11-14';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{

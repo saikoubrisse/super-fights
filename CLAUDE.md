@@ -14,6 +14,7 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 - Design épuré, premium, uniforme, inspiré des apps Google. Jamais d'emojis. Pas de texte d'aide ou d'explication dans l'app. Orthographe et majuscules correctes. La mise en page ne saute jamais.
 - Pas de boutons +/− : il tape les nombres. Tout est modifiable dans l'app (appui long = Renommer/Supprimer, glisser à gauche = supprimer). Reprendre les derniers réglages. Listes de choix en ordre alphabétique.
 - iPhone et ordinateur identiques.
+- Les boutons importants (Retour, actions) doivent être bien visibles et évidents : Retour en pastille blanche pleine avec flèche, boutons secondaires remplis avec bordure marquée.
 - Le nom de l'app s'écrit « Superfights » (un seul mot), et « superfight » pour un événement.
 - Élèves : prénom et nom dans deux champs séparés. On crée un élève uniquement dans l'onglet Élèves.
 - La page Présents n'affiche que les présents (pensée pour 40+ élèves). Bouton « Ajouter des élèves » → liste de tous les autres élèves à cocher (avec recherche), puis « Ajouter N élèves ». On peut y revenir à tout moment.
