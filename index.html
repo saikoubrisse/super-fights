@@ -707,7 +707,7 @@ function groupsView(ev){
   if(free.length)h+=`<p class="sub">Sans groupe : ${esc(free.map(nm).join(', '))}</p>`;
   h+=ev.groups.map((g,i)=>`<div class="grp"><button class="gh" data-lp="group" data-g="${i}"><span>${esc(g.name)}</span><span class="sub">${g.members.length}</span></button>
     ${g.members.length?`<div class="list">${g.members.map(p=>`<div class="swr" data-sw="gmember" data-g="${i}" data-id="${p}"><div class="row"><span class="grow ${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</span></div></div>`).join('')}</div>`:''}
-    ${g.members.length>=3?`<div class="seg big v">${[['tous','Tous contre tous'],...(g.members.length>=4?[['gg','Gagnants contre gagnants']]:[]),['tab','Tableau']].map(([x,l])=>`<button class="${gMode(g)===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
+    ${g.members.length>=3?`<div class="seg big v">${[['tous','Poule'],...(g.members.length>=4?[['gg','Gagnants contre gagnants']]:[]),['tab','Tableau']].map(([x,l])=>`<button class="${gMode(g)===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
     ${free.length?`<button class="btn ghost wide" data-act="gAdd" data-g="${i}">Ajouter</button>`:''}</div>`).join('');
   const ok=ev.groups.some(g=>g.members.length>=2)&&!ev.groups.some(g=>g.members.length===1);
   h+=`<div class="actions"><button class="btn ghost wide" data-act="gNew">Nouveau groupe</button></div>
@@ -1028,7 +1028,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-21';
+const APP_V='2026-12-11-22';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{

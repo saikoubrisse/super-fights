@@ -21,7 +21,7 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 - L'app doit être fun et refléter le coin bleu / coin rouge (bandeau et boutons bleu/rouge), pas un design tout noir.
 - Esprit des superfights : du fun, du hasard ; pas d'équilibrage par poids ou niveau. Résultat = finition ou match nul (pas de points de combat).
 - Quand il exprime une règle durable (« toujours », « jamais », correction répétée), l'ajouter ici tout de suite.
-- MMA : Saïkou compose lui-même les groupes (par catégorie de poids) : format « Groupes », chaque groupe en tous contre tous ou gagnants contre gagnants. Toujours un gagnant (pas de match nul), façons de gagner : KO, TKO, Soumission, Décision. Pas de poids dans l'app pour l'instant. On ne garde pas les groupes d'une fois sur l'autre.
+- MMA : Saïkou compose lui-même les groupes (par catégorie de poids) : format « Groupes », chaque groupe en Poule, Gagnants contre gagnants ou Tableau (mêmes noms que les formats principaux). Toujours un gagnant (pas de match nul), façons de gagner : KO, TKO, Soumission, Décision. Pas de poids dans l'app pour l'instant. On ne garde pas les groupes d'une fois sur l'autre.
 - Ordre des combats : toujours tiré au sort, avec au moins un autre combat entre deux combats d'un même élève (repos). Il doit toujours pouvoir changer l'ordre à la main (toucher un combat « À suivre »).
 - Principe général : tout est aléatoire par défaut, mais il peut toujours modifier à la main selon son humeur.
 - Formats par discipline : appui long sur un format pour passer en mode modification (− pour masquer, + pour remettre). En MMA, Dernier debout et Tableau sont masqués par défaut ; le Tableau existe à l'intérieur d'un groupe.
