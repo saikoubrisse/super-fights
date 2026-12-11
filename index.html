@@ -148,7 +148,6 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 const LS='superfights-v1';
 const DEF_SET={disciplines:['Grappling','Lutte'],last:{discipline:'Grappling',format:'equipes',opts:{teams:true,max:3,drawRule:'tirage',petiteFinale:false,finale:true,limit:0,tie:'decisif',drawPts:1}}};
 let S={students:{},events:{},settings:JSON.parse(JSON.stringify(DEF_SET))};
-let db=null;
 let view={tab:'event',sub:null,setup:null,detail:null,student:null};
 let undo=[];
 const $=s=>document.querySelector(s);
@@ -164,46 +163,82 @@ const byName=(a,b)=>nm(a).localeCompare(nm(b),'fr',{sensitivity:'base'});
 
 function cache(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function loadCache(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.students){S=s;S.settings=Object.assign(clone(DEF_SET),s.settings||{})}}catch(e){}}
-const queue={};
+// Google Sheets (Apps Script)
+const API_URL='';
+const LSD=LS+'-attente',LSC=LS+'-code',LSF=LS+'-premier';
+let dirty={};try{dirty=JSON.parse(localStorage.getItem(LSD))||{}}catch(e){}
+const keepDirty=()=>{try{localStorage.setItem(LSD,JSON.stringify(dirty))}catch(e){}};
+let code='';try{code=localStorage.getItem(LSC)||''}catch(e){}
+let online=false,busy=false;
+async function api(action,data){
+  const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,data:data||{},code}),redirect:'follow'});
+  const j=await r.json();
+  if(!j.ok){if(j.error==='code'){code='';try{localStorage.removeItem(LSC)}catch(e){};askCode()}throw new Error(j.error)}
+  return j;
+}
+function payload(key){
+  const [col,id]=key.split('/');
+  if(col==='students'){const o=S.students[id];return ['eleve',o?{id,nom:o.name,ajoute_le:String(o.created||'')}:{id,suppr:1}]}
+  if(col==='events'){
+    const ev=S.events[id];if(!ev)return ['superfight',{id,suppr:1}];
+    const d=clone(ev);delete d._u;
+    const res=ev.result||{};
+    const R={a:'Bleu',b:'Rouge',nul:'Nul'};
+    return ['superfight',{id,date:ev.date,discipline:ev.discipline,format:FORMATS[ev.format].t,statut:ev.status==='done'?'Terminé':'En cours',nb_eleves:ev.players.length,
+      equipe_gagnante:res.team?(res.team==='B'?'Bleus':res.team==='R'?'Rouges':'Égalité'):'',vainqueur:res.champion?nm(res.champion):'',
+      combats:ev.fights.filter(f=>f.res).map(f=>({etape:label(ev,f),bleu:nm(f.a),rouge:nm(f.b),resultat:f.res==='nul'?'Nul'+(f.adv?' ('+nm(f.adv)+' passe)':''):'Victoire '+(f.res==='a'?nm(f.a):nm(f.b))})),donnees:d}];
+  }
+  return ['reglages',{valeur:S.settings}];
+}
 function save(col,id){
   cache();
-  if(!db)return;
-  const key=col+'/'+id;
-  const q=queue[key]||(queue[key]={busy:false,again:false});
-  if(q.busy){q.again=true;return}
-  q.busy=true;
-  (async()=>{
-    do{q.again=false;
-      try{
-        const obj=col==='students'?S.students[id]:col==='events'?S.events[id]:S.settings;
-        if(obj)await db.doc(key).set(clone(obj));else await db.doc(key).delete();
-        setSync(true);
-      }catch(e){setSync(false)}
-    }while(q.again);
-    q.busy=false;
-  })();
+  dirty[col+'/'+id]=1;keepDirty();
+  flush();
+}
+async function flush(){
+  if(!API_URL||!code||!online||busy)return;
+  busy=true;
+  try{
+    let k;
+    while((k=Object.keys(dirty)[0])){
+      const [act,data]=payload(k);
+      await api(act,data);
+      delete dirty[k];keepDirty();
+    }
+    setSync(true);
+  }catch(e){setSync(false)}
+  busy=false;
 }
 let syncOk=null;
 function setSync(ok){if(syncOk!==ok){syncOk=ok;const el=$('#sync');if(el)el.textContent=ok?'':'Non synchronisé'}}
+function askCode(){askText('Code d’accès','',v=>{code=v;try{localStorage.setItem(LSC,v)}catch(e){};connect()})}
 async function connect(){
+  if(!API_URL)return;
+  if(!code){askCode();return}
   try{
-    if(!window.claude||!claude.use)return;
-    const d=await claude.use('db');
-    if(!d)return;
-    const [st,ev,cf]=await Promise.all([d.collection('students').get(),d.collection('events').get(),d.doc('config/main').get()]);
-    db=d;
+    const j=await api('tout');
+    online=true;
+    const first=!localStorage.getItem(LSF);
     const students={},events={};
-    st.docs.forEach(s=>{const v=s.data();if(v&&v.id)students[v.id]=clone(v)});
-    ev.docs.forEach(s=>{const v=s.data();if(v&&v.id)events[v.id]=clone(v)});
-    // Ce qui n'existe que sur cet appareil (créé hors ligne) est envoyé
-    const ls=Object.keys(S.students).filter(id=>!students[id]),le=Object.keys(S.events).filter(id=>!events[id]);
-    ls.forEach(id=>students[id]=S.students[id]);le.forEach(id=>events[id]=S.events[id]);
+    j.eleves.forEach(o=>{if(o.id)students[o.id]=o});
+    j.events.forEach(o=>{if(o&&o.id)events[o.id]=o});
+    // ce qui attend d'être envoyé passe avant ce qui est sur la feuille
+    for(const k in dirty){const [c,id]=k.split('/');
+      if(c==='students'){if(S.students[id])students[id]=S.students[id];else delete students[id]}
+      if(c==='events'){if(S.events[id])events[id]=S.events[id];else delete events[id]}}
+    if(first){
+      for(const id in S.students)if(!students[id]){students[id]=S.students[id];dirty['students/'+id]=1}
+      for(const id in S.events)if(!events[id]){events[id]=S.events[id];dirty['events/'+id]=1}
+      try{localStorage.setItem(LSF,'1')}catch(e){}
+    }
     S.students=students;S.events=events;
-    ls.forEach(id=>save('students',id));le.forEach(id=>save('events',id));
-    if(cf.exists)S.settings=Object.assign(clone(DEF_SET),clone(cf.data()));
-    cache();setSync(true);render();
+    if(j.settings&&!dirty['config/main'])S.settings=Object.assign(clone(DEF_SET),j.settings);
+    keepDirty();cache();setSync(true);render();
+    flush();
   }catch(e){setSync(false)}
 }
+addEventListener('online',()=>{if(!online)connect();else flush()});
+setInterval(()=>{if(Object.keys(dirty).length){if(online)flush();else connect()}},30000);
 
 // ---------- Règles ----------
 const FORMATS={
