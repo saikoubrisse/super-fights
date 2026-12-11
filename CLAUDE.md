@@ -26,6 +26,6 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 - Principe général : tout est aléatoire par défaut, mais il peut toujours modifier à la main selon son humeur.
 - Formats par discipline : appui long sur un format pour passer en mode modification (− pour masquer, + pour remettre). En MMA, Dernier debout et Tableau sont masqués par défaut ; le Tableau existe à l'intérieur d'un groupe.
 - Ajouter une discipline : un petit « + », pas le mot « Ajouter ».
-- Mêmes noms partout : formats Poule, Gagnants contre gagnants, Tableau, Dernier debout, Groupes ; les groupes reprennent Poule, Gagnants contre gagnants, Tableau avec le même fonctionnement. « Bleus contre Rouges » n'est qu'un interrupteur d'équipes (toujours actif en Dernier debout).
+- Mêmes noms partout (renommables dans l'app : appui long sur un format, puis le toucher ; « − » pour masquer) : formats Poule, Gagnants contre gagnants, Tableau, Dernier debout, Groupes ; les groupes reprennent Poule, Gagnants contre gagnants, Tableau avec le même fonctionnement. « Bleus contre Rouges » n'est qu'un interrupteur d'équipes (toujours actif en Dernier debout).
 - Cohérence : même en-tête (même hauteur, même taille de titre) sur toutes les pages ; le bouton principal (démarrer, ajouter, lancer) toujours fixé en bas, au même endroit.
 - Chaque discipline a sa page (appui long sur la discipline puis toucher) : nom, match nul autorisé, formats affichés, façons de gagner.

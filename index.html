@@ -280,7 +280,7 @@ async function connect(){
       try{localStorage.setItem(LSF,'1')}catch(e){}
     }
     S.students=students;S.events=events;
-    if(j.settings&&!dirty['config/main']){S.settings=Object.assign(clone(DEF_SET),j.settings);if(migrate())save('config','main')}
+    if(j.settings&&!dirty['config/main']){S.settings=Object.assign(clone(DEF_SET),j.settings);if(migrate())save('config','main');applyNames()}
     keepDirty();cache();setSync(true);render();
     flush();
   }catch(e){setSync(false)}
@@ -299,6 +299,8 @@ const FORMATS={
 const hiddenF=d=>discSet(d).hidden||[];
 function suggest(n,d){let k=d&&discSet(d).noDraw?'groupes':n<=4?'poule':'equipes';const h=hiddenF(d);if(h.includes(k)){const v=Object.keys(FORMATS).filter(x=>!h.includes(x));k=v.find(x=>!n||FORMATS[x].min<=n)||v[0]||k}return k}
 const isTeam=ev=>!!ev.teams;
+const FDEF={};Object.keys(FORMATS).forEach(k=>FDEF[k]={t:FORMATS[k].t,d:FORMATS[k].d});
+function applyNames(){const N=S.settings.fmtNames||{};Object.keys(FORMATS).forEach(k=>{FORMATS[k].t=N[k]?.t||FDEF[k].t;FORMATS[k].d=N[k]?.d||FDEF[k].d})}
 const fmtName=ev=>FORMATS[ev.format].t+(ev.teams&&ev.format!=='dernier'?' · Bleus contre Rouges':'');
 const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
 function migrate(){
@@ -606,7 +608,7 @@ function setupView(){
   const prev=st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id)).join(', ');
   h+=`<h2>Présents</h2><button class="pick" data-act="openPresent"><span class="grow"><b>${n} élève${n>1?'s':''}</b><span class="sub">${esc(prev)}</span></span>${CHEV}</button>`;
   h+=`<h2>Format</h2>`;
-  h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f])=>ed?`<button class="fmt edit ${hid.includes(k)?'off':''}" data-ed="fmt" data-id="${k}"><span class="bd">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}"  data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
+  h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f])=>ed?`<button class="fmt edit ${hid.includes(k)?'off':''}" data-ed="fmt" data-id="${k}"><span class="bd" data-act="minus" data-k="fmt" data-id="${k}">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}"  data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
   h+=`<h2>Réglages</h2><div>`;
   if(!F.team)h+=opt('Bleus contre Rouges',sw('teams',o.teams));
   if(fmt==='equipes'||fmt==='poule'||fmt==='groupes')h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
@@ -752,7 +754,7 @@ function groupsView(ev){
   if(free.length)h+=`<p class="sub">Sans groupe : ${esc(free.map(nm).join(', '))}</p>`;
   h+=ev.groups.map((g,i)=>`<div class="grp"><button class="gh" data-lp="groups" data-ed="group" data-g="${i}" style="position:relative">${E('groups')?MI('group','',i):''}<span class="grow" style="${E('groups')?'margin-left:10px':''}">${esc(g.name)}</span><span class="sub">${g.members.length}</span></button>
     ${g.members.length?`<div class="list">${g.members.map(p=>`<div class="swr" data-sw="gmember" data-g="${i}" data-id="${p}"><div class="row" data-lp="groups">${E('groups')?MI('gmember',p,i):''}<span class="grow ${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</span></div></div>`).join('')}</div>`:''}
-    ${g.members.length>=3?`<div class="seg big v">${[['tous','Poule'],...(g.members.length>=4?[['gg','Gagnants contre gagnants']]:[]),['tab','Tableau']].map(([x,l])=>`<button class="${gMode(g)===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
+    ${g.members.length>=3?`<div class="seg big v">${[['tous',FORMATS.poule.t],...(g.members.length>=4?[['gg',FORMATS.equipes.t]]:[]),['tab',FORMATS.tableau.t]].map(([x,l])=>`<button class="${gMode(g)===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
     ${free.length?`<button class="btn ghost wide" data-act="gAdd" data-g="${i}">Ajouter</button>`:''}</div>`).join('');
   const ok=ev.groups.some(g=>g.members.length>=2)&&!ev.groups.some(g=>g.members.length===1);
   h+=`<div class="actions"><button class="btn ghost wide" data-act="gNew">Nouveau groupe</button></div>
@@ -779,6 +781,7 @@ function groupMenu(i){
 }
 function minus(k,id,g){
   if(k==='disc'){const L=S.settings.disciplines;if(L.length<2)return;confirmBox('Supprimer '+id+' ?','', 'Supprimer',()=>{S.settings.disciplines=L.filter(x=>x!==id);if(view.setup&&view.setup.discipline===id){view.setup.discipline=S.settings.disciplines[0];view.setup.format=null;view.setup.opts=discOpts(view.setup.discipline)}save('config','main');render()},true);return}
+  if(k==='fmt'){const d=setup().discipline,h=hiddenF(d).slice(),i=h.indexOf(id);if(i>=0)h.splice(i,1);else{if(Object.keys(FORMATS).length-h.length<=1)return;h.push(id)}setDisc(d,{hidden:h});render();return}
   if(k==='present')return unpresent(id);
   if(k==='student')return delStudent(id);
   if(k==='event')return delEvent(id);
@@ -789,7 +792,7 @@ function minus(k,id,g){
 }
 function editTap(k,id,g){
   if(k==='disc'){view.edit=null;view.ddisc=id;view.sub='disc';render();window.scrollTo(0,0);return}
-  if(k==='fmt'){const d=setup().discipline,h=hiddenF(d).slice(),i=h.indexOf(id);if(i>=0)h.splice(i,1);else{if(Object.keys(FORMATS).length-h.length<=1)return;h.push(id)}setDisc(d,{hidden:h});render();return}
+  if(k==='fmt'){const f=FORMATS[id];return sheet('Modifier le format',`<form><div class="field"><input value="${esc(f.t)}" placeholder="Nom" autocomplete="off" enterkeyhint="next"></div><div class="field mt"><input value="${esc(f.d)}" placeholder="Description" autocomplete="off" enterkeyhint="done"></div><button hidden></button></form>`,[{l:'Valider',f:v=>{if(!v||!v[0])return;const N=S.settings.fmtNames=S.settings.fmtNames||{};N[id]={t:v[0],d:v[1]||FDEF[id].d};if(v[0]===FDEF[id].t&&N[id].d===FDEF[id].d)delete N[id];applyNames();save('config','main');render()}},{l:'Nom d’origine',ghost:true,f:()=>{if(S.settings.fmtNames)delete S.settings.fmtNames[id];applyNames();save('config','main');render()}}])}
   if(k==='name')return askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()});
   if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();return askText('Renommer',M[+id],v=>{M[+id]=v;setDisc(d,{methods:M});render()})}
   if(k==='group'){const gr=view.pending.groups[+g];return askText('Renommer',gr.name,v=>{gr.name=v;render()})}
@@ -1102,7 +1105,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-24';
+const APP_V='2026-12-11-25';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
@@ -1115,7 +1118,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   const st=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   if(!h&&st){const H=Math.max(screen.height,screen.width);document.documentElement.style.setProperty('--sat',(H>=852?59:H>=812?47:20)+'px')}})();
 addEventListener('scroll',()=>document.body.classList.toggle('scr',scrollY>8),{passive:true});
-loadCache();if(migrate())save('config','main');
+loadCache();if(migrate())save('config','main');applyNames();
 checkUpdate();
 render();
 connect();
