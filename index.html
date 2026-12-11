@@ -309,6 +309,7 @@ function applyNames(){const O=S.settings.fmtOrder;if(O){const ks=[...O.filter(k=
   const N=S.settings.fmtNames||{};Object.keys(FORMATS).forEach(k=>{FORMATS[k].t=N[k]?.t||FDEF[k].t;FORMATS[k].d=N[k]?.d||FDEF[k].d})}
 const fmtName=ev=>FORMATS[ev.format].t+(ev.teams&&ev.format!=='dernier'?' · Bleus contre Rouges':'');
 const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
+let setupOpened=false;
 function migrate(){
   const st=S.settings;
   if(st.preset&&!st.ord1){st.ord1=1;const L=st.disciplines,f=['MMA','Lutte','Grappling'].filter(x=>L.includes(x));st.disciplines=f.concat(L.filter(x=>!f.includes(x)));return true}
@@ -611,7 +612,7 @@ const DK=(k,i,whole)=>view.edit?` data-dk="${k}" data-di="${i}"`+(whole?' data-w
 // Préparation
 function discOpts(d){const L=S.settings.lastBy&&S.settings.lastBy[d];if(L)return Object.assign(clone(DEF_SET.last.opts),clone(L));const o=Object.assign(clone(DEF_SET.last.opts),clone(S.settings.last.opts));if(discSet(d).noDraw)o.teams=0;return o}
 function setup(){
-  if(!view.setup){const d0=S.settings.disciplines[0]||S.settings.last.discipline;view.setup={discipline:d0,format:null,opts:discOpts(d0),present:[],pins:{}}}
+  if(!view.setup){const L=S.settings.disciplines,ld=S.settings.last.discipline,d0=setupOpened&&L.includes(ld)?ld:(L[0]||ld);setupOpened=true;view.setup={discipline:d0,format:null,opts:discOpts(d0),present:[],pins:{}}}
   return view.setup;
 }
 function setupView(){
@@ -1188,7 +1189,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-37';
+const APP_V='2026-12-11-38';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
