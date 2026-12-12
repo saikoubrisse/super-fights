@@ -509,6 +509,10 @@ function advGroupes(ev){
         const k=Math.min(ev.opts.max||3,m.length-1);let best=[];
         for(let t=0;t<60&&best.length<P.length;t++){const c={},sel=[];shuffle(P).forEach(([x,y])=>{if((c[x]||0)<k&&(c[y]||0)<k){sel.push([x,y]);c[x]=(c[x]||0)+1;c[y]=(c[y]||0)+1}});if(sel.length>best.length)best=sel;if(best.length*2>=m.length*k-1)break}
         nf=best.map(([x,y])=>mk(ev,x,y,1))}
+    }else if(md==='tous'&&gf.every(f=>f.res)){
+      const k=Math.min(ev.opts.max||3,m.length-1),c={};gf.forEach(f=>{c[f.a]=(c[f.a]||0)+1;c[f.b]=(c[f.b]||0)+1});
+      const P=[];for(let x=0;x<m.length;x++)for(let y=x+1;y<m.length;y++)if(!played(ev,m[x],m[y]))P.push([m[x],m[y]]);
+      shuffle(P).forEach(([x,y])=>{if((c[x]||0)<k&&(c[y]||0)<k){nf.push(mk(ev,x,y,Math.max(...gf.map(f=>f.round))+1));c[x]=(c[x]||0)+1;c[y]=(c[y]||0)+1}});
     }else if(md==='gg'&&gf.every(f=>f.res)){
       const rd=Math.max(...gf.map(f=>f.round));
       if(rd<(ev.opts.max||3))nf=ggRound(ev,i,g,rd+1);
@@ -593,7 +597,7 @@ function render(){
   renderTabs();
   const app=$('#app');
   let h='';
-  if(view.tab==='event'){const ev=live();h=ev?liveView(ev):view.sub==='present'?presentView():view.sub==='pick'?pickView():view.sub==='pins'&&view.setup?pinsView():view.sub==='teams'&&view.pending?teamsView(view.pending):view.sub==='groups'&&view.pending?groupsView(view.pending):view.sub==='gpick'&&view.pending?gpickView(view.pending):view.sub==='disc'&&view.ddisc?discView(view.ddisc):setupView()}
+  if(view.tab==='event'){const ev=live();h=ev?(view.sub==='lset'?lsetView(ev):liveView(ev)):view.sub==='present'?presentView():view.sub==='pick'?pickView():view.sub==='pins'&&view.setup?pinsView():view.sub==='teams'&&view.pending?teamsView(view.pending):view.sub==='groups'&&view.pending?groupsView(view.pending):view.sub==='gpick'&&view.pending?gpickView(view.pending):view.sub==='disc'&&view.ddisc?discView(view.ddisc):setupView()}
   else if(view.tab==='students')h=view.student?studentView(view.student):studentsView();
   else h=view.detail?detailView(S.events[view.detail]):historyView();
   if(view.edit)h+='<div class="cta edcta"><button class="btn wide" data-act="editDone">Terminé</button></div>';
@@ -714,7 +718,7 @@ function liveView(ev){
   const done=ev.fights.filter(f=>f.res);
   if(done.length)h+=`<h2>Résultats</h2>`+resultsList(ev,done.slice().reverse());
   {const rd=pend.length>1&&ev.format!=='dernier';
-  h+=`<div class="actions live">${rd?'<button class="btn ghost" data-act="redrawRound">Nouveau tirage</button>':''}<button class="btn ghost${rd?'':' full'}" data-act="end">Terminer</button>${undo.length?'<button class="btn ghost full" data-act="undo">Annuler le dernier résultat</button>':''}</div>`}
+  h+=`<div class="actions live">${rd?'<button class="btn ghost" data-act="redrawRound">Nouveau tirage</button>':''}<button class="btn ghost${rd?'':' full'}" data-act="lset">Réglages</button>${undo.length?'<button class="btn ghost full" data-act="undo">Annuler le dernier résultat</button>':''}<button class="btn ghost full" data-act="end">Terminer</button></div>`}
   return h;
 }
 function resultsList(ev,arr){
@@ -819,7 +823,52 @@ function editTap(k,id,g){
   if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();return askText('Renommer',M[+id],v=>{M[+id]=v;setDisc(d,{methods:M});render()})}
   if(k==='group'){const gr=view.pending.groups[+g];return askText('Renommer',gr.name,v=>{gr.name=v;render()})}
 }
-function afterEdit(ev){if(!ev.fights.some(f=>!f.res))advance(ev);save('events',ev.id);if(ev.status==='done'){view.tab='history';view.detail=ev.id}render()}
+function lsetView(ev){
+  const o=ev.opts,fmt=ev.format,n=ev.players.length;
+  const hasMax=fmt==='equipes'||fmt==='poule'||(fmt==='groupes'&&(ev.groups||[]).some(g=>gMode(g)!=='tab'));
+  let h=top('Réglages','lsetBack')+'<div>';
+  if(hasMax)h+=opt('Combats maximum par élève',`<input class="num" type="number" inputmode="numeric" min="1" data-num="max" value="${o.max}">`);
+  if(fmt==='tableau')h+=`<div class="opt col"><label>Match nul dans le tableau</label>${seg('drawRule',[['aucun','Aucun ne passe'],['tirage','Tirage au sort']],o.drawRule,'big')}</div>`;
+  if(fmt==='poule'&&n>=5&&!ev.fights.some(f=>f.stage==='finale'&&f.res))h+=opt('Finale des deux premiers',sw('finale',o.finale));
+  if(fmt==='dernier')h+=opt('Victoires d’affilée maximum',`<input class="num" type="number" inputmode="numeric" min="0" placeholder="Sans" data-num="limit" value="${o.limit||''}">`);
+  if(isTeam(ev)&&fmt!=='tableau')h+=`<div class="opt col"><label>Égalité entre équipes</label>${seg('tie',[['egalite','Acceptée'],['decisif','Combat décisif']],o.tie,'big')}</div>`;
+  if(fmt!=='dernier'&&!ev.noDraw)h+=`<div class="opt col"><label>Un match nul rapporte</label>${seg('drawPts',[[1,'1 point'],[0,'0 point']],o.drawPts,'big')}</div>`;
+  h+='</div>';
+  if(fmt==='equipes'||fmt==='poule')h+=`<div class="cta"><button class="btn wide" data-act="addFight">Ajouter un combat</button></div>`;
+  return h;
+}
+// Réglage changé en plein superfight : on retire les combats en trop, la suite se recalcule
+function applyLive(ev){
+  const o=ev.opts,max=o.max;
+  (ev.groups||[]).forEach(g=>delete g.over);
+  const cnt={};ev.fights.forEach(f=>{if(f.res&&!f.stage){cnt[f.a]=(cnt[f.a]||0)+1;cnt[f.b]=(cnt[f.b]||0)+1}});
+  const keep=[];
+  ev.fights.forEach(f=>{
+    if(f.res){keep.push(f);return}
+    if(f.stage==='decisif'&&o.tie!=='decisif')return;
+    if(f.stage==='finale'&&!o.finale&&ev.format==='poule')return;
+    const lim=(ev.format==='equipes'||ev.format==='poule'||(ev.format==='groupes'&&f.g!=null&&ev.groups[f.g]&&gMode(ev.groups[f.g])!=='tab'))&&!f.stage&&!f.manual;
+    if(lim){if((cnt[f.a]||0)>=max||(cnt[f.b]||0)>=max)return;cnt[f.a]=(cnt[f.a]||0)+1;cnt[f.b]=(cnt[f.b]||0)+1}
+    keep.push(f);
+  });
+  ev.fights=keep;afterEdit(ev);
+}
+function addFightPick(){
+  const ev=live();if(!ev)return;const P=ev.players.slice().sort(byName);
+  sheet('Premier combattant','',P.map(a=>({l:nm(a),f:()=>{
+    const Q=P.filter(b=>b!==a&&!played(ev,a,b)&&(!ev.teams||ev.teams[a]!==ev.teams[b]));
+    if(!Q.length)return;
+    setTimeout(()=>sheet(nm(a)+' contre','',Q.map(b=>({l:nm(b),f:()=>{
+      undo.push(JSON.stringify(ev));
+      const pend=ev.fights.filter(f=>!f.res),r=pend.length?Math.max(...pend.map(f=>f.round)):curRound(ev)||1;
+      const x=ev.teams&&ev.teams[a]==='R'?[b,a]:[a,b];
+      const f=mk(ev,x[0],x[1],r);f.manual=1;f.isNew=1;
+      ev.fights=ev.fights.filter(z=>z.res).concat(pend,[f]);
+      save('events',ev.id);view.sub=null;render();window.scrollTo({top:0,behavior:'smooth'});
+    }}))),60);
+  }})));
+}
+function afterEdit(ev){if(!ev.fights.some(f=>!f.res))advance(ev);save('events',ev.id);if(ev.status==='done'){view.tab='history';view.detail=ev.id;view.sub=null}render()}
 function fightMenu(id){
   const ev=live();if(!ev)return;const f=ev.fights.find(x=>x.id===id);if(!f||f.res)return;
   const pend=ev.fights.filter(x=>!x.res),cur=pend[0]&&pend[0].id===id;
@@ -1031,7 +1080,9 @@ document.addEventListener('input',e=>{if(e.target.id!=='q')return;const q=norm(e
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newFirst'){e.preventDefault();$('#newLast').focus()}});
 document.addEventListener('change',e=>{
   const k=e.target.dataset.num;if(!k)return;
-  const st=setup();let v=parseInt(e.target.value,10);
+  let v=parseInt(e.target.value,10);
+  if(view.sub==='lset'&&live()){const ev=live();undo.push(JSON.stringify(ev));if(k==='max')ev.opts.max=v>0?v:ev.opts.max;if(k==='limit')ev.opts.limit=v>0?v:0;applyLive(ev);return}
+  const st=setup();
   if(k==='max')st.opts.max=v>0?v:3;
   if(k==='limit')st.opts.limit=v>0?v:0;
   render();
@@ -1135,7 +1186,7 @@ document.addEventListener('click',async e=>{
     case 'fmtToggle':{const d=setup().discipline,st2=S.settings;st2.disc=st2.disc||{};const o=st2.disc[d]=Object.assign({methods:[],noDraw:false},st2.disc[d]||{});const h=o.hidden=(o.hidden||[]).slice();const i=h.indexOf(v);
       if(i>=0)h.splice(i,1);else{if(Object.keys(FORMATS).length-h.length<=1)break;h.push(v)}
       save('config','main');render();break}
-    case 'opt':{const s=setup();const k=b.dataset.k;s.opts[k]=(k==='drawRule'||k==='tie')?v:Number(v);render();break}
+    case 'opt':{if(view.sub==='lset'&&live()){const ev=live(),k=b.dataset.k;undo.push(JSON.stringify(ev));ev.opts[k]=(k==='drawRule'||k==='tie')?v:Number(v);applyLive(ev);break}const s=setup();const k=b.dataset.k;s.opts[k]=(k==='drawRule'||k==='tie')?v:Number(v);render();break}
     case 'start':{
       const s=setup();const n=s.present.length;s.format=s.format||suggest(n,s.discipline);
       const team=FORMATS[s.format].team||(!!s.opts.teams&&n>=4);
@@ -1169,6 +1220,9 @@ document.addEventListener('click',async e=>{
       view.pending=null;startEvent(ev);break}
     case 'qmenu':fightMenu(id);break;
     case 'redrawRound':redrawRound();break;
+    case 'lset':view.sub='lset';render();window.scrollTo(0,0);break;
+    case 'lsetBack':view.sub=null;render();window.scrollTo(0,0);break;
+    case 'addFight':addFightPick();break;
     case 'res':setResult(v);break;
     case 'undo':{const ev=live();const prev=undo.pop();if(!prev)break;const old=JSON.parse(prev);S.events[old.id]=old;save('events',old.id);render();break}
     case 'end':{const ev=live();confirmBox('Terminer le superfight ?',ev.fights.some(f=>!f.res)?'Les combats pas encore faits sont retirés.':'', 'Terminer',()=>{
@@ -1189,7 +1243,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-11-38';
+const APP_V='2026-12-12-01';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
