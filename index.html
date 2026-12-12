@@ -307,7 +307,7 @@ const isTeam=ev=>!!ev.teams;
 const FDEF={};Object.keys(FORMATS).forEach(k=>FDEF[k]={t:FORMATS[k].t,d:FORMATS[k].d});
 function applyNames(){const O=S.settings.fmtOrder;if(O){const ks=[...O.filter(k=>FORMATS[k]),...Object.keys(FORMATS).filter(k=>!O.includes(k))],n={};ks.forEach(k=>n[k]=FORMATS[k]);Object.keys(FORMATS).forEach(k=>delete FORMATS[k]);ks.forEach(k=>FORMATS[k]=n[k])}
   const N=S.settings.fmtNames||{};Object.keys(FORMATS).forEach(k=>{FORMATS[k].t=N[k]?.t||FDEF[k].t;FORMATS[k].d=N[k]?.d||FDEF[k].d})}
-const fmtName=ev=>FORMATS[ev.format].t+(ev.teams&&ev.format!=='dernier'?' · Bleus contre Rouges':'');
+const fmtName=ev=>FORMATS[ev.format].t+(ev.teams&&ev.format!=='dernier'?' · Par équipes':'');
 const discSet=d=>(S.settings.disc&&S.settings.disc[d])||{methods:[],noDraw:false};
 let setupOpened=false;
 function migrate(){
@@ -631,7 +631,7 @@ function setupView(){
   h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map((d,i)=>`<button${E('disc')?DK('disc',i,1):''} class="chip ${st.discipline===d?'on':''} ${E('disc')?'edit dh':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc" data-ed="disc" data-id="${esc(d)}">${esc(d)}${E('disc')&&S.settings.disciplines.length>1?MI('disc',d).replace('class="mi"','class="bd mi"'):''}</button>`).join('')}<button class="chip plus" data-act="addDisc" aria-label="Ajouter une discipline">+</button></div>`;
   const prev=st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id)).join(', ');
   h+=`<h2>Présents</h2><button class="pick" data-act="openPresent"><span class="grow"><b>${n} élève${n>1?'s':''}</b><span class="sub">${esc(prev)}</span></span>${CHEV}</button>`;
-  h+=`<h2>Équipes</h2>`+(F.team?`<div class="seg big tm"><button disabled>Chacun pour soi</button><button class="on">Bleus contre Rouges</button></div>`:seg('teams',[[0,'Chacun pour soi'],[1,'Bleus contre Rouges']],o.teams?1:0,'big tm'));
+  h+=`<h2>Équipes</h2>`+(F.team?`<div class="seg big tm"><button disabled>Chacun pour soi</button><button class="on">Par équipes</button></div>`:seg('teams',[[0,'Chacun pour soi'],[1,'Par équipes']],o.teams?1:0,'big tm'));
   h+=`<h2>Format</h2>`;
   h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f],i)=>ed?`<button class="fmt edit dh ${hid.includes(k)?'off':''}" data-ed="fmt" data-id="${k}"${DK('fmt',i,1)}><span class="bd" data-act="minus" data-k="fmt" data-id="${k}">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}"  data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg&&k!==discSet(st.discipline).defFmt?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
   h+=`<h2>Réglages</h2><div>`;
@@ -755,7 +755,7 @@ function discView(d){
   h+=`<div class="opt"><label>Nom</label><button class="chip" data-act="discRename">${esc(d)}</button></div>`;
   h+=`<div class="opt"><label>Match nul autorisé</label><button class="sw ${ds.noDraw?'':'on'}" data-act="discNul" aria-pressed="${!ds.noDraw}" aria-label="Activer"></button></div>`;
   h+=`<h2>Par défaut</h2><div class="chips">${Object.keys(FORMATS).filter(k=>!hid.includes(k)).map(k=>`<button class="chip ${ds.defFmt===k?'on':''}" data-act="discDef" data-id="${k}">${esc(FORMATS[k].t)}</button>`).join('')}</div>`;
-  const lt=(S.settings.lastBy&&S.settings.lastBy[d])||{};h+=`<div class="mt"><div class="seg big tm">${[[0,'Chacun pour soi'],[1,'Bleus contre Rouges']].map(([x,l])=>`<button class="${(lt.teams?1:0)===x?'on':''}" data-act="discTeams" data-v="${x}">${l}</button>`).join('')}</div></div>`;
+  const lt=(S.settings.lastBy&&S.settings.lastBy[d])||{};h+=`<div class="mt"><div class="seg big tm">${[[0,'Chacun pour soi'],[1,'Par équipes']].map(([x,l])=>`<button class="${(lt.teams?1:0)===x?'on':''}" data-act="discTeams" data-v="${x}">${l}</button>`).join('')}</div></div>`;
   h+=`<h2>Formats</h2>`+Object.entries(FORMATS).map(([k,f])=>`<div class="opt"><label>${f.t}</label><button class="sw ${hid.includes(k)?'':'on'}" data-act="discFmt" data-id="${k}" aria-pressed="${!hid.includes(k)}" aria-label="Afficher"></button></div>`).join('');
   h+=`<h2>Façons de gagner</h2><form class="field" id="methForm"><input id="newMeth" placeholder="Nouvelle façon de gagner" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">Ajouter</button></form>`;
   h+=`<div class="list mt">${M.length?M.map((m,i)=>`<div class="swr" data-sw="method" data-id="${i}"${E('methods')?DK('method',i):''}><div class="row" data-lp="methods" data-ed="method" data-id="${i}">${E('methods')?MI('method',i):''}<span class="grow">${esc(m)}</span>${E('methods')?HD:''}</div></div>`).join(''):'<div class="empty">Victoire sans précision</div>'}</div>`;
@@ -1243,7 +1243,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-12-01';
+const APP_V='2026-12-12-02';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{

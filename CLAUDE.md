@@ -1,6 +1,6 @@
 # Superfights
 
-App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights hebdomadaires (grappling, lutte…) : élèves, tirage au sort animé Bleus/Rouges, formats Gagnants contre gagnants, Dernier debout, Tableau, Poule, Groupes (MMA), avec l'interrupteur Bleus contre Rouges, résultats, historique, fiches élèves.
+App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights hebdomadaires (grappling, lutte…) : élèves, tirage au sort animé Bleus/Rouges, formats Gagnants contre gagnants, Dernier debout, Tableau, Poule, Groupes (MMA), avec l'interrupteur Par équipes (Bleus et Rouges), résultats, historique, fiches élèves.
 
 ## Technique
 - Un seul fichier `index.html`, JavaScript sans framework, hébergé sur GitHub Pages (branche `main`, racine).
@@ -26,9 +26,9 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 - Principe général : tout est aléatoire par défaut, mais il peut toujours modifier à la main selon son humeur.
 - Formats par discipline : appui long sur un format pour passer en mode modification (− pour masquer, + pour remettre). En MMA, Dernier debout et Tableau sont masqués par défaut ; le Tableau existe à l'intérieur d'un groupe.
 - Ajouter une discipline : un petit « + », pas le mot « Ajouter ».
-- Mêmes noms partout (renommables dans l'app : appui long sur un format, puis le toucher ; « − » pour masquer) : formats Poule, Gagnants contre gagnants, Tableau, Dernier debout, Groupes ; les groupes reprennent Poule, Gagnants contre gagnants, Tableau avec le même fonctionnement. « Bleus contre Rouges » n'est qu'un interrupteur d'équipes (toujours actif en Dernier debout).
+- Mêmes noms partout (renommables dans l'app : appui long sur un format, puis le toucher ; « − » pour masquer) : formats Poule, Gagnants contre gagnants, Tableau, Dernier debout, Groupes ; les groupes reprennent Poule, Gagnants contre gagnants, Tableau avec le même fonctionnement. « Par équipes » (anciennement « Bleus contre Rouges ») n'est qu'un interrupteur d'équipes (toujours actif en Dernier debout).
 - Cohérence : même en-tête (même hauteur, même taille de titre) sur toutes les pages ; le bouton principal (démarrer, ajouter, lancer) toujours fixé en bas, au même endroit.
-- Chaque discipline a sa page (appui long sur la discipline puis toucher) : nom, match nul autorisé, réglage par défaut (format + équipes), formats affichés, façons de gagner. Défauts : Grappling et Lutte = Bleus contre Rouges + Gagnants contre gagnants ; MMA = Chacun pour soi + Groupes.
+- Chaque discipline a sa page (appui long sur la discipline puis toucher) : nom, match nul autorisé, réglage par défaut (format + équipes), formats affichés, façons de gagner. Défauts : Grappling et Lutte = Par équipes + Gagnants contre gagnants ; MMA = Chacun pour soi + Groupes.
 - Ordre modifiable : en mode modification, on déplace en glissant (disciplines et formats en glissant l'élément, façons de gagner, groupes et combats « À suivre » avec la poignée ≡). L'app s'ouvre toujours sur la première discipline de la liste (MMA, puis Lutte, puis Grappling). L'ordre choisi par Saïkou prime sur l'ordre alphabétique (les élèves restent par ordre alphabétique).
 - Jamais deux fois le même combat dans un superfight (aucun élève ne réaffronte quelqu'un qu'il a déjà affronté, combat décisif compris). Jamais deux combats d'affilée pour un élève, même d'un tour à l'autre.
 - Pendant les combats, « Nouveau tirage » refait le tour en cours (s'il n'a pas commencé) ou remélange l'ordre ; appui long sur le combat en cours : Mettre en suivant, Mettre à la fin, Supprimer.
