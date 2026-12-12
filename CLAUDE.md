@@ -34,4 +34,4 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 - Jamais deux fois le même combat dans un superfight (aucun élève ne réaffronte quelqu'un qu'il a déjà affronté, combat décisif compris). Jamais deux combats d'affilée pour un élève, même d'un tour à l'autre.
 - Pendant les combats, « Nouveau tirage » refait le tour en cours (s'il n'a pas commencé) ou remélange l'ordre ; appui long sur le combat en cours : Mettre en suivant, Mettre à la fin, Supprimer.
 - Pendant un superfight, tout reste modifiable : page « Réglages » (combats maximum, égalité, points du nul, finale, victoires d'affilée…) et « Ajouter un combat » ; les combats en trop sont retirés, la suite se recalcule.
-- Noms des combattants : le nom de famille en grand, le prénom en petit (on appelle les fighters par leur nom).
+- Noms des combattants : le nom de famille en grand, le prénom en petit (on appelle les fighters par leur nom). Aucun nom n'est jamais coupé (pas de « … ») : le texte rétrécit, puis passe à la ligne si besoin.
