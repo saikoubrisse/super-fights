@@ -116,7 +116,7 @@ h2.hrow{display:flex;justify-content:space-between;align-items:center}
 .team.B{background:var(--blueb)}.team.R{background:var(--redb)}
 .team h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between}
 .B h3,.tB{color:var(--blue)}.R h3,.tR{color:var(--red)}
-.pill{display:block;width:100%;text-align:left;background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:6px;font-weight:500;animation:fly .45s cubic-bezier(.2,1.4,.4,1) both}
+.pill{display:flex;align-items:center;gap:10px;width:100%;height:60px;text-align:left;background:var(--bg);border-radius:12px;padding:0 12px;margin-top:8px;font-weight:500;animation:fly .45s cubic-bezier(.2,1.4,.4,1) both}
 .B .pill{--fx:60px}.R .pill{--fx:-60px}
 @keyframes fly{from{transform:translateX(var(--fx)) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
@@ -175,6 +175,16 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 #ov .cap{font-size:16px;color:#fffd;font-weight:700;margin-bottom:16px}
 #ov.B{background:var(--B)}#ov.R{background:var(--R)}
 #ov .btn{margin-top:32px;color:#fff;border-color:#fff8}
+.pill i{font-style:normal;font-weight:700;opacity:.6;font-size:15px;flex:none;width:16px}
+.pn{display:flex;flex-direction:column;min-width:0;line-height:1.2}.pn b,.pn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn b{font-size:16px;font-weight:700}.pn span{font-size:13px;opacity:.65}
+#ov .duel{width:100%;max-width:420px;display:flex;flex-direction:column;gap:22px}
+#ov .side{display:flex;flex-direction:column;min-width:0}#ov .side.a{align-items:flex-start;text-align:left}#ov .side.b{align-items:flex-end;text-align:right}
+#ov .side b{font-size:46px;font-weight:800;font-style:italic;line-height:1.05;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;letter-spacing:-.5px}
+#ov .side span{font-size:17px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ov .vsb{align-self:center;width:64px;height:64px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-weight:900;font-style:italic;font-size:24px;box-shadow:0 6px 24px #0005}
+#ov .duel.go .side.a{animation:inL .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .side.b{animation:inR .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .vsb{animation:pop .3s .1s both}
+@keyframes inL{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}@keyframes inR{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+#ov .cap{position:absolute;top:calc(var(--sat) + 28px);left:0;right:0}
 #sheet{position:fixed;inset:0;background:#0006;z-index:30;display:none;align-items:flex-end;justify-content:center}
 #sheet.show{display:flex}
 #sheet .in{background:var(--bg);width:100%;max-width:720px;border-radius:24px 24px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 16px)}
@@ -675,7 +685,7 @@ function pinsView(){
 }
 function teamsView(ev){
   let h=top('Équipes','cancelPins');
-  h+=`<div class="teams">${['B','R'].map(t=>{const m=ev.players.filter(p=>ev.teams[p]===t);return `<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span><span>${m.length}</span></h3>${(ev.format==='dernier'?ev.order[t]:m).map((p,i)=>`<button class="pill" style="${view.anim&&p in view.anim?`animation-delay:${(view.anim[p]*0.09).toFixed(2)}s`:'animation:none'}" data-act="swap" data-id="${p}">${ev.format==='dernier'?`<span class="sub">${i+1}.</span> `:''}${esc(nm(p))}</button>`).join('')}</div>`}).join('')}</div>
+  h+=`<div class="teams">${['B','R'].map(t=>{const m=ev.players.filter(p=>ev.teams[p]===t);return `<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span><span>${m.length}</span></h3>${(ev.format==='dernier'?ev.order[t]:m).map((p,i)=>`<button class="pill" style="${view.anim&&p in view.anim?`animation-delay:${(view.anim[p]*0.09).toFixed(2)}s`:'animation:none'}" data-act="swap" data-id="${p}">${ev.format==='dernier'?`<i>${i+1}</i>`:''}<span class="pn"><b>${esc(S.students[p]?.first||nm(p))}</b><span>${esc(S.students[p]?.last||'')}</span></span></button>`).join('')}</div>`}).join('')}</div>
   <div class="cta"><div class="two"><button class="btn ghost" data-act="redraw">Refaire le tirage</button><button class="btn fight" data-act="go">C’est parti</button></div></div>`;
   return h;
 }
@@ -886,7 +896,7 @@ async function redrawRound(){
   else{const done=ev.fights.filter(f=>f.res);ev.fights=done.concat(orderFights(done,pend))}
   save('events',ev.id);
   const nf=ev.fights.find(f=>!f.res);
-  if(nf){await roll('Nouveau tirage',ev.players.map(nm),nm(nf.a)+' contre '+nm(nf.b),'',800);hideOv()}
+  if(nf){await rollDuel('Nouveau tirage',ev.players,nf.a,nf.b,800);hideOv()}
   render();window.scrollTo({top:0,behavior:'smooth'});
 }
 function moveFight(id,where){
@@ -973,9 +983,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let skip=false;
 async function roll(cap,names,final,cls,ms){
   const ov=$('#ov');
-  ov.innerHTML=`<div class="cap">${esc(cap)}</div><div class="big"></div><button class="btn ghost" id="skip">Passer</button>`;
-  ov.className='show';
-  ov.querySelector('#skip').onclick=()=>skip=true;
+  ov.innerHTML=`<div class="cap">${esc(cap)}</div><div class="big"></div>`;
+  ov.className='show';ov.onclick=()=>skip=true;
   const big=ov.querySelector('.big');
   if(!skip){
     const t0=Date.now();let d=50;
@@ -984,7 +993,14 @@ async function roll(cap,names,final,cls,ms){
   big.className='big';big.textContent=final;if(cls)ov.className='show '+cls;
   if(!skip)await sleep(700);
 }
-function hideOv(){$('#ov').className='';$('#ov').innerHTML='';skip=false}
+async function rollDuel(cap,ids,a,b,ms){
+  const ov=$('#ov'),side=(id,c)=>`<div class="side ${c}"><b>${esc(S.students[id]?.first||nm(id))}</b><span>${esc(S.students[id]?.last||'')}</span></div>`;
+  ov.className='show';ov.onclick=()=>skip=true;
+  const draw=(x,y,go)=>{ov.innerHTML=`<div class="cap">${esc(cap)}</div><div class="duel${go?' go':''}">${side(x,'a')}<div class="vsb">VS</div>${side(y,'b')}</div>`};
+  if(!skip){const t0=Date.now();let d=50;while(Date.now()-t0<ms&&!skip){draw(pick(ids),pick(ids));await sleep(d);d*=1.08}}
+  draw(a,b,1);if(!skip)await sleep(1100);
+}
+function hideOv(){const o=$('#ov');o.className='';o.innerHTML='';o.onclick=null;skip=false}
 
 function drawTeams(st){
   const ids=st.present.slice();
@@ -1013,7 +1029,7 @@ async function startEvent(ev){
   view.setup=null;view.sub=null;
   // dévoilement de l'ordre des combats
   const f=ev.fights.filter(x=>!x.res);
-  if(f.length){await roll('Premier combat',ev.players.map(nm),nm(f[0].a)+' contre '+nm(f[0].b),'',900);hideOv()}
+  if(f.length){await rollDuel('Premier combat',ev.players,f[0].a,f[0].b,900);hideOv()}
   render();
 }
 
@@ -1243,7 +1259,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-12-02';
+const APP_V='2026-12-12-03';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
