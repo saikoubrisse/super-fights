@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Superfights</title>
 <meta name="claude:search" content="Application pour organiser des superfights de club en grappling, lutte ou autre discipline : liste d'élèves, tirage au sort animé des équipes Bleus et Rouges, formats équipes, dernier debout, tableau à élimination et poule. On saisit les gagnants combat par combat, l'app enchaîne les tours et garde l'historique et les fiches des élèves. Design épuré façon application mobile, coins bleu et rouge comme en MMA.">
-<link rel="icon" type="image/svg+xml" href="icon-v7.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v7.png">
-<link rel="apple-touch-icon" href="apple-touch-icon-v7.png">
+<link rel="icon" type="image/svg+xml" href="icon-v8.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v8.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v8.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -180,7 +180,7 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 #ov .duel{position:absolute;inset:0}#ov .side{position:absolute;width:calc(50% - 32px)}#ov .side.a{top:24%;left:16px}#ov .side.b{bottom:24%;right:16px}#ov .vsb{position:absolute;left:50%;top:50%;margin:-32px 0 0 -32px}
 #ov .side{display:flex;flex-direction:column;min-width:0}#ov .side.a{align-items:center;text-align:center}#ov .side.b{align-items:center;text-align:center}
 #ov .side b{font-size:44px;font-weight:800;font-style:italic;line-height:1.05;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;letter-spacing:-.5px}
-#ov .side span{font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ov .side span{font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-bottom:2px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ov .vsb{align-self:center;width:64px;height:64px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-weight:900;font-style:italic;font-size:24px;box-shadow:0 6px 24px #0005}
 #ov .duel.go .side.a{animation:inL .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .side.b{animation:inR .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .vsb{animation:pop .3s .1s both}#ov .side b,#ov .side span{display:block;width:100%}#ov .side b{padding:0 6px;margin:0 -6px;width:calc(100% + 12px)}
 @keyframes inL{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}@keyframes inR{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
@@ -617,7 +617,7 @@ function render(){
   // les nouveaux combats n'animent qu'une fois
   const ev=live();if(ev&&ev.fights.some(f=>f.isNew)){ev.fights.forEach(f=>delete f.isNew)}
 }
-function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v7.svg" alt="">'}<h1>${esc(title)}</h1>${view.edit?'<button class="chip done" data-act="editDone">Terminé</button>':`<span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span>`}</header>`}
+function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v8.svg" alt="">'}<h1>${esc(title)}</h1>${view.edit?'<button class="chip done" data-act="editDone">Terminé</button>':`<span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span>`}</header>`}
 const MI=(k,id,g)=>`<span class="mi" data-act="minus" data-k="${k}" data-id="${esc(id)}"${g!=null?` data-g="${g}"`:''}></span>`;
 const E=k=>view.edit===k;
 const HD='<span class="hd dh"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16v2H4zm0 4h16v2H4zm0 4h16v2H4z"/></svg></span>';
@@ -685,7 +685,7 @@ function pinsView(){
 }
 function teamsView(ev){
   let h=top('Équipes','cancelPins');
-  h+=`<div class="teams">${['B','R'].map(t=>{const m=ev.players.filter(p=>ev.teams[p]===t);return `<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span><span>${m.length}</span></h3>${(ev.format==='dernier'?ev.order[t]:m).map((p,i)=>`<button class="pill" style="${view.anim&&p in view.anim?`animation-delay:${(view.anim[p]*0.09).toFixed(2)}s`:'animation:none'}" data-act="swap" data-id="${p}">${ev.format==='dernier'?`<i>${i+1}</i>`:''}<span class="pn"><b>${esc(S.students[p]?.first||nm(p))}</b><span>${esc(S.students[p]?.last||'')}</span></span></button>`).join('')}</div>`}).join('')}</div>
+  h+=`<div class="teams">${['B','R'].map(t=>{const m=ev.players.filter(p=>ev.teams[p]===t);return `<div class="team ${t}"><h3><span>${t==='B'?'Bleus':'Rouges'}</span><span>${m.length}</span></h3>${(ev.format==='dernier'?ev.order[t]:m).map((p,i)=>`<button class="pill" style="${view.anim&&p in view.anim?`animation-delay:${(view.anim[p]*0.09).toFixed(2)}s`:'animation:none'}" data-act="swap" data-id="${p}">${ev.format==='dernier'?`<i>${i+1}</i>`:''}<span class="pn">${S.students[p]?.last?`<span>${esc(S.students[p].first)}</span><b>${esc(S.students[p].last)}</b>`:`<b>${esc(nm(p))}</b>`}</span></button>`).join('')}</div>`}).join('')}</div>
   <div class="cta"><div class="two"><button class="btn ghost" data-act="redraw">Refaire le tirage</button><button class="btn fight" data-act="go">C’est parti</button></div></div>`;
   return h;
 }
@@ -993,9 +993,9 @@ async function roll(cap,names,final,cls,ms){
   big.className='big';big.textContent=final;if(cls)ov.className='show '+cls;
   if(!skip)await sleep(700);
 }
-function fitDuel(){$('#ov').querySelectorAll('.side b,.side span').forEach(e=>{let f=parseFloat(getComputedStyle(e).fontSize);const m=e.tagName==='B'?24:11;while(e.scrollWidth>e.clientWidth&&f>m){f-=1;e.style.fontSize=f+'px'}})}
+function fitDuel(){$('#ov').querySelectorAll('.side b,.side span').forEach(e=>{let f=parseFloat(getComputedStyle(e).fontSize);const m=e.tagName==='B'?26:11;while(e.scrollWidth>e.clientWidth&&f>m){f-=1;e.style.fontSize=f+'px'}if(e.tagName==='B'&&e.scrollWidth>e.clientWidth&&/[- ]/.test(e.textContent)){e.style.whiteSpace='normal';f=44;e.style.fontSize=f+'px';while(e.scrollWidth>e.clientWidth&&f>20){f-=1;e.style.fontSize=f+'px'}}while(e.scrollWidth>e.clientWidth&&f>18){f-=1;e.style.fontSize=f+'px'}})}
 async function rollDuel(cap,ids,a,b,ms){
-  const ov=$('#ov'),side=(id,c)=>`<div class="side ${c}"><b>${esc(S.students[id]?.first||nm(id))}</b><span>${esc(S.students[id]?.last||'')}</span></div>`;
+  const ov=$('#ov'),side=(id,c)=>{const o=S.students[id]||{},L=o.last||'',F=o.first||nm(id);return `<div class="side ${c}">${L?`<span>${esc(F)}</span><b>${esc(L)}</b>`:`<b>${esc(F)}</b>`}</div>`};
   ov.className='show';ov.onclick=()=>skip=true;
   const draw=(x,y,go)=>{ov.innerHTML=`<div class="cap">${esc(cap)}</div><div class="duel${go?' go':''}">${side(x,'a')}<div class="vsb">VS</div>${side(y,'b')}</div>`};
   if(!skip){const t0=Date.now();let d=50;while(Date.now()-t0<ms&&!skip){draw(pick(ids),pick(ids));fitDuel();await sleep(d);d*=1.08}}
@@ -1260,7 +1260,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-12-05';
+const APP_V='2026-12-12-07';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
