@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Superfights</title>
 <meta name="claude:search" content="Application pour organiser des superfights de club en grappling, lutte ou autre discipline : liste d'élèves, tirage au sort animé des équipes Bleus et Rouges, formats équipes, dernier debout, tableau à élimination et poule. On saisit les gagnants combat par combat, l'app enchaîne les tours et garde l'historique et les fiches des élèves. Design épuré façon application mobile, coins bleu et rouge comme en MMA.">
-<link rel="icon" type="image/svg+xml" href="icon-v5.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v5.png">
-<link rel="apple-touch-icon" href="apple-touch-icon-v5.png">
+<link rel="icon" type="image/svg+xml" href="icon-v6.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v6.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v6.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,7 +20,7 @@
 --ink:light-dark(#1f1f1f,#e8eaed);--mute:light-dark(#5f6368,#9aa0a6);
 --blue:light-dark(#1a5fd0,#7cacf8);--blueb:light-dark(#e3ecfb,#1c2a44);
 --red:light-dark(#c5221f,#f28b82);--redb:light-dark(#fbe6e4,#3d1f1d);
---acc:light-dark(#1a5fd0,#3b78e7);--acci:#ffffff;--B:#1a5fd0;--R:#d0271d;--duel:linear-gradient(115deg,var(--B) 0 50%,var(--R) 50% 100%);--ok:light-dark(#137333,#81c995)}
+--acc:light-dark(#1a5fd0,#3b78e7);--acci:#ffffff;--B:#1a5fd0;--R:#d0271d;--duel:linear-gradient(to bottom right,var(--B) calc(50% - .5px),var(--R) calc(50% + .5px));--ok:light-dark(#137333,#81c995)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body,button,a,input{touch-action:manipulation}
@@ -177,12 +177,12 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 #ov .btn{margin-top:32px;color:#fff;border-color:#fff8}
 .pill i{font-style:normal;font-weight:700;opacity:.6;font-size:15px;flex:none;width:16px}
 .pn{display:flex;flex-direction:column;min-width:0;line-height:1.2}.pn b,.pn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn b{font-size:16px;font-weight:700}.pn span{font-size:13px;opacity:.65}
-#ov .duel{width:100%;max-width:420px;display:flex;flex-direction:column;gap:22px}
+#ov .duel{position:absolute;inset:0}#ov .side{position:absolute;width:56%}#ov .side.a{top:15%;left:24px}#ov .side.b{bottom:15%;right:24px}#ov .vsb{position:absolute;left:50%;top:50%;margin:-32px 0 0 -32px}
 #ov .side{display:flex;flex-direction:column;min-width:0}#ov .side.a{align-items:flex-start;text-align:left}#ov .side.b{align-items:flex-end;text-align:right}
-#ov .side b{font-size:46px;font-weight:800;font-style:italic;line-height:1.05;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;letter-spacing:-.5px}
-#ov .side span{font-size:17px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ov .side b{font-size:44px;font-weight:800;font-style:italic;line-height:1.05;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;letter-spacing:-.5px}
+#ov .side span{font-size:15px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ov .vsb{align-self:center;width:64px;height:64px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-weight:900;font-style:italic;font-size:24px;box-shadow:0 6px 24px #0005}
-#ov .duel.go .side.a{animation:inL .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .side.b{animation:inR .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .vsb{animation:pop .3s .1s both}
+#ov .duel.go .side.a{animation:inL .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .side.b{animation:inR .35s cubic-bezier(.2,1.3,.4,1) both}#ov .duel.go .vsb{animation:pop .3s .1s both}#ov .side b,#ov .side span{display:block;width:100%}#ov .side b{padding-right:10px;margin-right:-4px}
 @keyframes inL{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}@keyframes inR{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
 #ov .cap{position:absolute;top:calc(var(--sat) + 28px);left:0;right:0}
 #sheet{position:fixed;inset:0;background:#0006;z-index:30;display:none;align-items:flex-end;justify-content:center}
@@ -617,7 +617,7 @@ function render(){
   // les nouveaux combats n'animent qu'une fois
   const ev=live();if(ev&&ev.fights.some(f=>f.isNew)){ev.fights.forEach(f=>delete f.isNew)}
 }
-function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v5.svg" alt="">'}<h1>${esc(title)}</h1>${view.edit?'<button class="chip done" data-act="editDone">Terminé</button>':`<span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span>`}</header>`}
+function top(title,back){return `<header class="top">${back?`<button class="chip" data-act="${back}">${BACK}Retour</button>`:'<img class="logo" src="icon-v6.svg" alt="">'}<h1>${esc(title)}</h1>${view.edit?'<button class="chip done" data-act="editDone">Terminé</button>':`<span class="sub" id="sync">${syncOk===false?'Non synchronisé':''}</span>`}</header>`}
 const MI=(k,id,g)=>`<span class="mi" data-act="minus" data-k="${k}" data-id="${esc(id)}"${g!=null?` data-g="${g}"`:''}></span>`;
 const E=k=>view.edit===k;
 const HD='<span class="hd dh"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16v2H4zm0 4h16v2H4zm0 4h16v2H4z"/></svg></span>';
@@ -993,12 +993,13 @@ async function roll(cap,names,final,cls,ms){
   big.className='big';big.textContent=final;if(cls)ov.className='show '+cls;
   if(!skip)await sleep(700);
 }
+function fitDuel(){$('#ov').querySelectorAll('.side b,.side span').forEach(e=>{let f=parseFloat(getComputedStyle(e).fontSize);const m=e.tagName==='B'?24:11;while(e.scrollWidth>e.clientWidth&&f>m){f-=1;e.style.fontSize=f+'px'}})}
 async function rollDuel(cap,ids,a,b,ms){
   const ov=$('#ov'),side=(id,c)=>`<div class="side ${c}"><b>${esc(S.students[id]?.first||nm(id))}</b><span>${esc(S.students[id]?.last||'')}</span></div>`;
   ov.className='show';ov.onclick=()=>skip=true;
   const draw=(x,y,go)=>{ov.innerHTML=`<div class="cap">${esc(cap)}</div><div class="duel${go?' go':''}">${side(x,'a')}<div class="vsb">VS</div>${side(y,'b')}</div>`};
-  if(!skip){const t0=Date.now();let d=50;while(Date.now()-t0<ms&&!skip){draw(pick(ids),pick(ids));await sleep(d);d*=1.08}}
-  draw(a,b,1);if(!skip)await sleep(1100);
+  if(!skip){const t0=Date.now();let d=50;while(Date.now()-t0<ms&&!skip){draw(pick(ids),pick(ids));fitDuel();await sleep(d);d*=1.08}}
+  draw(a,b,1);fitDuel();if(!skip)await sleep(900);
 }
 function hideOv(){const o=$('#ov');o.className='';o.innerHTML='';o.onclick=null;skip=false}
 
@@ -1259,7 +1260,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-12-03';
+const APP_V='2026-12-12-04';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
