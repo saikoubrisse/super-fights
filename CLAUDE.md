@@ -37,3 +37,7 @@ App de Saïkou (coach MMA, club Les Gaulois MMA) pour organiser ses superfights 
 - Pendant les combats, « Nouveau tirage » refait le tour en cours (s'il n'a pas commencé) ou remélange l'ordre ; appui long sur le combat en cours : Mettre en suivant, Mettre à la fin, Supprimer.
 - Pendant un superfight, tout reste modifiable : page « Réglages » (combats maximum, égalité, points du nul, finale, victoires d'affilée…) et « Ajouter un combat » ; les combats en trop sont retirés, la suite se recalcule.
 - Noms des combattants : le nom de famille en grand, le prénom en petit (on appelle les fighters par leur nom). Aucun nom n'est jamais coupé (pas de « … ») : le texte rétrécit, puis passe à la ligne si besoin.
+- Toutes les pages ont exactement le même en-tête (64 px, titre 22 px au même endroit) ; le contenu commence toujours à la même hauteur et le bouton principal est toujours au même endroit en bas. Vérifier en mesurant chaque page avant de publier.
+- Après un retrait (présent, membre d'un groupe, façon de gagner), une petite barre « Annuler » apparaît en bas pendant quelques secondes, comme dans les applis Google.
+- Les présents sont gardés pour la journée : après un superfight, on peut en relancer un tout de suite sans recocher les élèves.
+- Appui long partout : historique (discipline, date, supprimer), membres d'un groupe (changer de groupe, nouveau groupe, retirer), en plus des disciplines, formats, façons de gagner, groupes, combats, élèves et présents.

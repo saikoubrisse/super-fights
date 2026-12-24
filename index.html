@@ -195,13 +195,13 @@ td:nth-child(2),th:nth-child(2){text-align:left}
 .danger{color:var(--red)!important;border-color:color-mix(in srgb,var(--red) 55%,transparent)!important}
 .tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--card);color:var(--mute)}
 .mt{margin-top:16px}
-.grp{margin-top:18px;padding:14px;border:2px solid var(--line);border-radius:18px}.grp .gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px;font-weight:700;width:100%}.grp .list{margin-bottom:10px}.grp .seg{margin-bottom:10px}
+.grp{margin-top:18px;padding:14px;border:2px solid var(--line);border-radius:18px}.grp .gh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:18px;font-weight:700;width:100%}.grp .list{margin-bottom:10px}.grp .seg{margin-bottom:10px;background:var(--bg)}
 button.q{width:100%;text-align:left;flex-wrap:wrap}.q .gl{flex-basis:100%;text-align:center;font-size:12px;color:var(--mute);margin:-2px 0 -6px}
 
 /* ===== Style Google (Material 3), commun avec Coaching ===== */
 body{-webkit-font-smoothing:antialiased}
 h1,h2,b,strong,th{font-weight:500}
-header.top{background:var(--bg)!important;color:var(--ink);margin:0 -16px 16px!important;padding:calc(var(--sat) + 10px) 8px 10px 16px!important;min-height:calc(var(--sat) + 64px)!important;border-radius:0!important;position:sticky;top:0;z-index:6;gap:4px}
+header.top{background:var(--bg)!important;color:var(--ink);margin:0 -16px 16px!important;padding:var(--sat) 8px 0 16px!important;height:calc(var(--sat) + 64px)!important;min-height:0!important;box-sizing:border-box;border-radius:0!important;position:sticky;top:0;z-index:6;gap:4px}
 header.top:has(.ib){padding-left:4px!important}
 header.top h1{font-style:normal;color:var(--ink);font-size:22px!important;font-weight:400;letter-spacing:0;margin-left:4px}
 header.top .sub{color:var(--mute)}
@@ -268,6 +268,7 @@ nav.tabs button.on{color:var(--ink)}nav.tabs button.on i{background:var(--cb);co
 #ov .vsb{font-style:normal;font-weight:500}
 .mi{background:var(--err)}.mi::after{background:var(--errbg)}
 .chip .bd,.gh .bd,.fmt .bd{background:var(--err);color:var(--errbg);font-weight:500;box-shadow:none}.fmt.off .bd{background:var(--acc);color:var(--acci)}
+#snack{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 92px);max-width:688px;margin:0 auto;z-index:25;display:flex;align-items:center;gap:12px;background:light-dark(#303030,#E3E3E3);color:light-dark(#F2F2F2,#1F1F1F);border-radius:8px;padding:6px 8px 6px 16px;min-height:48px;font-size:14px;box-shadow:0 4px 16px #0006;transform:translateY(20px);opacity:0;pointer-events:none;transition:all .2s}#snack.show{transform:none;opacity:1;pointer-events:auto}#snack span{flex:1}#snack button{color:light-dark(#A8C7FA,#0B57D0);font-weight:500;font-size:14px;padding:10px 12px;border-radius:999px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -276,6 +277,7 @@ nav.tabs button.on{color:var(--ink)}nav.tabs button.on i{background:var(--cb);co
 <nav class="tabs" id="tabs"></nav>
 <div id="ov"></div>
 <div id="sheet"></div>
+<div id="snack"><span></span><button>Annuler</button></div>
 <script>
 {
 // ---------- Données ----------
@@ -698,7 +700,7 @@ const DK=(k,i,whole)=>view.edit?` data-dk="${k}" data-di="${i}"`+(whole?' data-w
 // Préparation
 function discOpts(d){const L=S.settings.lastBy&&S.settings.lastBy[d];if(L)return Object.assign(clone(DEF_SET.last.opts),clone(L));const o=Object.assign(clone(DEF_SET.last.opts),clone(S.settings.last.opts));if(discSet(d).noDraw)o.teams=0;return o}
 function setup(){
-  if(!view.setup){const L=S.settings.disciplines,ld=S.settings.last.discipline,d0=setupOpened&&L.includes(ld)?ld:(L[0]||ld);setupOpened=true;view.setup={discipline:d0,format:null,opts:discOpts(d0),present:[],pins:{}}}
+  if(!view.setup){const L=S.settings.disciplines,ld=S.settings.last.discipline,d0=setupOpened&&L.includes(ld)?ld:(L[0]||ld);setupOpened=true;let pr=[];try{const k=JSON.parse(localStorage.getItem('superfights-v1-presents')||'null');if(k&&k.date===today())pr=k.ids.filter(id=>S.students[id])}catch(x){}view.setup={discipline:d0,format:null,opts:discOpts(d0),present:pr,pins:{}}}
   return view.setup;
 }
 function setupView(){
@@ -712,7 +714,7 @@ function setupView(){
   let h=top('Superfights');
   h+=`<h2>Discipline</h2><div class="chips">${S.settings.disciplines.map((d,i)=>`<button${E('disc')?DK('disc',i,1):''} class="chip ${st.discipline===d?'on':''} ${E('disc')?'edit dh':''}" data-act="disc" data-v="${esc(d)}" data-lp="disc" data-ed="disc" data-id="${esc(d)}">${esc(d)}${E('disc')&&S.settings.disciplines.length>1?MI('disc',d).replace('class="mi"','class="bd mi"'):''}</button>`).join('')}<button class="chip plus" data-act="addDisc" aria-label="Ajouter une discipline">+</button></div>`;
   const prev=st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id)).join(', ');
-  h+=`<h2>Présents</h2><button class="pick" data-act="openPresent"><span class="grow"><b>${n} élève${n>1?'s':''}</b><span class="sub" data-names="${esc(JSON.stringify(st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id))))}">${esc(prev)}</span></span>${CHEV}</button>`;
+  h+=`<h2>Présents</h2><button class="pick" data-act="openPresent"><span class="grow"><b>${n?n+' élève'+(n>1?'s':''):'Aucun présent'}</b><span class="sub" data-names="${esc(JSON.stringify(st.present.slice().sort(byName).map(id=>S.students[id]?.first||nm(id))))}">${esc(prev)}</span></span>${CHEV}</button>`;
   h+=`<h2>Équipes</h2>`+(F.team?`<div class="seg big tm"><button disabled>Chacun pour soi</button><button class="on">Par équipes</button></div>`:seg('teams',[[0,'Chacun pour soi'],[1,'Par équipes']],o.teams?1:0,'big tm'));
   h+=`<h2>Format</h2>`;
   h+=`<div class="formats">${Object.entries(FORMATS).filter(([k])=>ed||!hid.includes(k)).map(([k,f],i)=>ed?`<button class="fmt edit dh ${hid.includes(k)?'off':''}" data-ed="fmt" data-id="${k}"${DK('fmt',i,1)}><span class="bd" data-act="minus" data-k="fmt" data-id="${k}">${hid.includes(k)?'+':'−'}</span><b>${f.t}</b><span>${f.d}</span></button>`:`<button class="fmt ${fmt===k?'on':''}"  data-act="fmt" data-v="${k}" data-lp="fmt" ${n&&n<f.min?'disabled':''}>${n>=2&&k===sugg&&k!==discSet(st.discipline).defFmt?'<em>Suggéré</em>':''}<b>${f.t}</b><span>${f.d}</span></button>`).join('')}</div>`;
@@ -862,7 +864,7 @@ function groupsView(ev){
   let h=top('Groupes','cancelGroups');
   if(free.length)h+=`<p class="sub">Sans groupe : ${esc(free.map(nm).join(', '))}</p>`;
   h+=ev.groups.map((g,i)=>`<div class="grp"${E('groups')?DK('group',i):''}><button class="gh" data-lp="groups" data-ed="group" data-g="${i}" style="position:relative">${E('groups')?MI('group','',i):''}<span class="grow" style="${E('groups')?'margin-left:10px':''}">${esc(g.name)}</span><span class="sub">${g.members.length}</span>${E('groups')?HD:''}</button>
-    ${g.members.length?`<div class="list">${g.members.map(p=>`<div class="swr" data-sw="gmember" data-g="${i}" data-id="${p}"><div class="row" data-lp="groups">${E('groups')?MI('gmember',p,i):''}<span class="grow ${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</span></div></div>`).join('')}</div>`:''}
+    ${g.members.length?`<div class="list">${g.members.map(p=>`<div class="swr" data-sw="gmember" data-g="${i}" data-id="${p}"><div class="row" data-lp="groups" data-ed="gmember" data-id="${p}" data-g="${i}">${E('groups')?MI('gmember',p,i):''}<span class="grow ${ev.teams?'t'+ev.teams[p]:''}">${esc(nm(p))}</span></div></div>`).join('')}</div>`:''}
     ${g.members.length>=3?`<div class="seg big v">${[['tous',FORMATS.poule.t],...(g.members.length>=4?[['gg',FORMATS.equipes.t]]:[]),['tab',FORMATS.tableau.t]].map(([x,l])=>`<button class="${gMode(g)===x?'on':''}" data-act="gmode" data-g="${i}" data-v="${x}">${l}</button>`).join('')}</div>`:''}
     ${free.length?`<button class="btn ghost wide" data-act="gAdd" data-g="${i}">Ajouter</button>`:''}</div>`).join('');
   const ok=ev.groups.some(g=>g.members.length>=2)&&!ev.groups.some(g=>g.members.length===1);
@@ -894,9 +896,9 @@ function minus(k,id,g){
   if(k==='present')return unpresent(id);
   if(k==='student')return delStudent(id);
   if(k==='event')return delEvent(id);
-  if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();M.splice(+id,1);setDisc(d,{methods:M});render();return}
+  if(k==='method')return delMethod(+id);
   if(k==='group'){const ev=view.pending;ev.groups.splice(+g,1);if(!ev.groups.length)ev.groups.push({name:'Groupe 1',members:[],mode:'tous'});render();return}
-  if(k==='gmember'){const gr=view.pending.groups[+g];gr.members=gr.members.filter(p=>p!==id);render();return}
+  if(k==='gmember')return delGMember(+g,id);
   if(k==='fight'){const ev=live();confirmBox('Supprimer ce combat ?','', 'Supprimer',()=>{undo.push(JSON.stringify(ev));ev.fights=ev.fights.filter(f=>f.id!==id);afterEdit(ev)},true);return}
 }
 function editTap(k,id,g){
@@ -905,6 +907,8 @@ function editTap(k,id,g){
   if(k==='name')return askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()});
   if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();return askText('Renommer',M[+id],v=>{M[+id]=v;setDisc(d,{methods:M});render()})}
   if(k==='group'){const gr=view.pending.groups[+g];return askText('Renommer',gr.name,v=>{gr.name=v;render()})}
+  if(k==='gmember'){const G=view.pending.groups,from=+g;return sheet(nm(id),'',[...G.map((gr,j)=>j===from?null:{l:'Mettre dans '+gr.name,f:()=>{G[from].members=G[from].members.filter(p=>p!==id);gr.members.push(id);render()}}).filter(Boolean),{l:'Mettre dans un nouveau groupe',f:()=>{G[from].members=G[from].members.filter(p=>p!==id);G.push({name:'Groupe '+(G.length+1),members:[id],mode:'tous'});render()}},{l:'Retirer du groupe',danger:true,f:()=>delGMember(from,id)}])}
+  if(k==='event')return eventEdit(id);
 }
 function lsetView(ev){
   const o=ev.opts,fmt=ev.format,n=ev.players.length;
@@ -1007,7 +1011,7 @@ function studentView(id){
   const s=stats(id);
   let h=top(nm(id),'backStudents');
   const pct=s.f?Math.round(s.w/s.f*100)+' %':'–';
-  h+=`<div class="stats">${[[s.ev,'Superfights'],[s.f,'Combats'],[pct,'Victoires'],[s.w,'Victoires'],[s.d,'Nuls'],[s.l,'Défaites'],[s.te?s.tw+'/'+s.te:'–','Équipe gagnante'],[s.titles,'Titres'],[s.streak||'–','Meilleure série'],...Object.entries(s.how).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[v,k])].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  h+=`<div class="stats">${[[s.ev,'Superfights'],[s.f,'Combats'],[pct,'% de victoires'],[s.w,'Victoires'],[s.d,'Nuls'],[s.l,'Défaites'],[s.te?s.tw+'/'+s.te:'–','Équipe gagnante'],[s.titles,'Titres'],[s.streak||'–','Meilleure série'],...Object.entries(s.how).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[v,k])].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
   const evs=Object.values(S.events).filter(e=>e.players.includes(id)).sort((a,b)=>b.created-a.created);
   if(evs.length)h+=`<h2>Superfights</h2><div class="list">${evs.map(e=>{const r=recs(e)[id];const t=e.teams?.[id];return `<button class="row" data-act="openEvent" data-id="${e.id}"><span class="grow">${esc(e.discipline)} <span class="sub">${esc(fmtDate(e.date))}</span></span>${t?`<span class="tag t${t}">${t==='B'?'Bleu':'Rouge'}</span>`:''}<span class="sub">${r.w}-${r.d}-${r.l}</span></button>`}).join('')}</div>`;
   h+=`<div class="actions"><button class="btn ghost" data-act="renameStudent" data-id="${id}">Modifier</button><button class="btn ghost danger" data-act="delStudent" data-id="${id}">Supprimer</button></div>`;
@@ -1015,9 +1019,9 @@ function studentView(id){
 }
 // Historique
 function historyView(){
-  const evs=Object.values(S.events).filter(e=>e.status==='done').sort((a,b)=>b.created-a.created);
+  const evs=Object.values(S.events).filter(e=>e.status==='done').sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.created-a.created);
   let h=top('Historique');
-  h+=evs.length?`<div class="list">${evs.map(e=>{const r=e.result||{};const w=r.team&&r.team!=='='?(r.team==='B'?'Bleus':'Rouges'):r.team==='='?'Égalité':r.champion?nm(r.champion):'';return `<div class="swr" data-sw="event" data-id="${e.id}"><button class="row" data-act="openEvent" data-id="${e.id}" data-lp="history">${E('history')?MI('event',e.id):''}<span class="grow"><b>${esc(e.discipline)}</b> · ${esc(fmtName(e))}<br><span class="sub">${esc(fmtDate(e.date))} · ${e.players.length} élèves</span></span><span class="${r.team&&r.team!=='='?'t'+r.team:''}" style="font-weight:700">${esc(w)}</span></button></div>`}).join('')}</div>`:'<div class="empty">Aucun superfight terminé</div>';
+  h+=evs.length?`<div class="list">${evs.map(e=>{const r=e.result||{};const w=r.team&&r.team!=='='?(r.team==='B'?'Bleus':'Rouges'):r.team==='='?'Égalité':r.champion?nm(r.champion):'';return `<div class="swr" data-sw="event" data-id="${e.id}"><button class="row" data-act="openEvent" data-id="${e.id}" data-lp="history" data-ed="event">${E('history')?MI('event',e.id):''}<span class="grow"><b>${esc(e.discipline)}</b> · ${esc(fmtName(e))}<br><span class="sub">${esc(fmtDate(e.date))} · ${e.players.length} élèves</span></span><span class="${r.team&&r.team!=='='?'t'+r.team:''}" style="font-weight:700">${esc(w)}</span></button></div>`}).join('')}</div>`:'<div class="empty">Aucun superfight terminé</div>';
   return h;
 }
 function detailView(ev){
@@ -1049,6 +1053,7 @@ function sheet(title,body,btns){
 }
 const askName=(title,id,ok)=>{const o=S.students[id]||{};sheet(title,`<form><div class="field"><input value="${esc(o.first||'')}" placeholder="Prénom" autocomplete="off" enterkeyhint="next"><input value="${esc(o.last||'')}" placeholder="Nom" autocomplete="off" enterkeyhint="done"></div><button hidden></button></form>`,[{l:'Valider',f:v=>v&&v[0]&&ok(v[0],v[1])}])};
 const askText=(title,val,ok)=>sheet(title,`<form><div class="field"><input value="${esc(val||'')}" autocomplete="off" enterkeyhint="done"></div></form>`,[{l:'Valider',f:v=>v&&ok(v)}]);
+let snT=null;function snack(text,undoF){const el=$('#snack');el.querySelector('span').textContent=text;const b=el.querySelector('button');b.onclick=()=>{clearTimeout(snT);el.classList.remove('show');undoF()};el.classList.add('show');clearTimeout(snT);snT=setTimeout(()=>el.classList.remove('show'),4500)}
 const confirmBox=(title,text,label,f,danger)=>sheet(title,text?`<p class="p">${esc(text)}</p>`:'',[{l:label,f,danger}]);
 
 // Animation de tirage
@@ -1109,6 +1114,7 @@ async function startEvent(ev){
   S.events[ev.id]=ev;undo=[];
   S.settings.last={discipline:ev.discipline,format:ev.format,opts:clone(ev.opts)};S.settings.lastBy=S.settings.lastBy||{};S.settings.lastBy[ev.discipline]=clone(ev.opts);
   save('events',ev.id);save('config','main');
+  try{localStorage.setItem('superfights-v1-presents',JSON.stringify({date:today(),ids:ev.players}))}catch(x){}
   view.setup=null;view.sub=null;
   // dévoilement de l'ordre des combats
   const f=ev.fights.filter(x=>!x.res);
@@ -1130,7 +1136,10 @@ function addStudent(first,last,check){
   render();
   const i=$('#newFirst');if(i)i.focus();
 }
-function unpresent(id){const st=setup();st.present=st.present.filter(p=>p!==id);if(st.format&&st.present.length<FORMATS[st.format].min)st.format=null;render()}
+function eventEdit(id){const ev=S.events[id];if(!ev)return;sheet('Modifier le superfight','',[{l:'Discipline : '+ev.discipline,f:()=>setTimeout(()=>sheet('Discipline','',S.settings.disciplines.map(d=>({l:d,f:()=>{ev.discipline=d;save('events',id);render()}}))),60)},{l:'Date : '+fmtDate(ev.date),f:()=>setTimeout(()=>sheet('Date',`<form><div class="field"><input type="date" value="${ev.date}"></div></form>`,[{l:'Valider',f:v=>{if(/^\d{4}-\d{2}-\d{2}$/.test(v||'')){ev.date=v;save('events',id);render()}}}]),60)},{l:'Supprimer',danger:true,f:()=>setTimeout(()=>delEvent(id),60)}])}
+function delMethod(i){const d=view.ddisc,M=(discSet(d).methods||[]).slice(),old=M.slice(),x=M.splice(i,1)[0];setDisc(d,{methods:M});render();snack(x+' supprimé',()=>{setDisc(d,{methods:old});render()})}
+function delGMember(g,id){const gr=view.pending.groups[g],old=gr.members.slice();gr.members=gr.members.filter(p=>p!==id);render();snack(nm(id)+' retiré du groupe',()=>{gr.members=old;render()})}
+function unpresent(id){const st=setup(),was=st.present.slice();st.present=st.present.filter(p=>p!==id);if(st.format&&st.present.length<FORMATS[st.format].min)st.format=null;render();snack(nm(id)+' retiré des présents',()=>{st.present=was;render()})}
 const editBtn=id=>({l:'Modifier',f:()=>askName('Modifier',id,(f,l)=>{setName(S.students[id],f,l);save('students',id);render()})});
 function studentMenu(id){
   sheet(nm(id),'',[editBtn(id),{l:'Supprimer',danger:true,f:()=>delStudent(id)}]);
@@ -1209,7 +1218,7 @@ document.addEventListener('touchmove',e=>{if(!swp)return;const t=e.touches[0],dx
 document.addEventListener('touchend',()=>{if(!swp)return;const s=swp;swp=null;if(!s.on)return;
   swiped=true;setTimeout(()=>swiped=false,400);
   s.row.style.transition='';s.row.style.transform='';
-  if(s.dx<-90){const id=s.w.dataset.id;const k=s.w.dataset.sw;if(k==='method'){const d=view.ddisc,M=(discSet(d).methods||[]).slice();M.splice(+id,1);setDisc(d,{methods:M});render();return}if(k==='gmember'){const g=view.pending.groups[+s.w.dataset.g];g.members=g.members.filter(p=>p!==id);render();return}k==='event'?delEvent(id):k==='present'?unpresent(id):delStudent(id)}});
+  if(s.dx<-90){const id=s.w.dataset.id;const k=s.w.dataset.sw;if(k==='method')return delMethod(+id);if(k==='gmember')return delGMember(+s.w.dataset.g,id);k==='event'?delEvent(id):k==='present'?unpresent(id):delStudent(id)}});
 // Déplacer en mode modification
 let drg=null,dragged=false;
 function moveItem(k,i,j){
@@ -1254,7 +1263,7 @@ document.addEventListener('click',async e=>{
     const m=e.target.closest('[data-act=minus]');if(m){e.preventDefault();minus(m.dataset.k,m.dataset.id,m.dataset.g);return}
     const t=e.target.closest('[data-ed]');if(t&&(!t.dataset.lp||t.dataset.lp===view.edit)){e.preventDefault();editTap(t.dataset.ed,t.dataset.id,t.dataset.g);return}
     const x=e.target.closest('[data-act],[data-tab]');if(x&&x.dataset.act!=='editDone')view.edit=null;
-    else if(!x&&document.contains(e.target)&&!e.target.closest('input,textarea,select,label,.dh,[data-ed],[data-lp],#sheet,#ov')){view.edit=null;render();return}
+    else if(!x&&document.contains(e.target)&&!e.target.closest('input,textarea,select,label,.dh,[data-ed],[data-lp],#sheet,#ov,#snack')){view.edit=null;render();return}
   }
   const t=e.target.closest('[data-tab]');
   if(t){view.edit=null;view.tab=t.dataset.tab;view.detail=null;view.student=null;if(['pins','present','pick','disc'].includes(view.sub))view.sub=null;render();window.scrollTo(0,0);return}
@@ -1271,9 +1280,6 @@ document.addEventListener('click',async e=>{
     case 'openPresent':view.sub='present';render();window.scrollTo(0,0);break;
     case 'closePresent':view.sub=null;render();window.scrollTo(0,0);break;
     case 'addDisc':askText('Nouvelle discipline','',x=>{if(!S.settings.disciplines.includes(x)){S.settings.disciplines.push(x)}setup().discipline=x;save('config','main');render()});break;
-    case 'toggle':{const s=setup();const i=s.present.indexOf(id);i>=0?s.present.splice(i,1):s.present.push(id);if(s.format&&s.present.length<FORMATS[s.format].min)s.format=null;
-      if(view.sub==='present'){b.classList.toggle('on',i<0);const n=s.present.length,c=$('.cta .btn');if(c)c.textContent=`Valider · ${n} présent${n>1?'s':''}`;break}
-      render();break}
     case 'fmt':setup().format=v;render();break;
     case 'editDone':view.edit=null;render();break;
     case 'closeDisc':view.sub=null;view.ddisc=null;render();window.scrollTo(0,0);break;
@@ -1342,7 +1348,7 @@ document.addEventListener('click',async e=>{
 });
 
 // Mise à jour automatique : si une nouvelle version est en ligne, on la charge
-const APP_V='2026-12-23-07';
+const APP_V='2026-12-24-01';
 function checkUpdate(){
   if(location.protocol!=='https:')return;
   fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{
